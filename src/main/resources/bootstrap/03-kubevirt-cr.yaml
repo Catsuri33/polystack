@@ -1,0 +1,18 @@
+apiVersion: kubevirt.io/v1
+kind: KubeVirt
+metadata:
+  name: kubevirt
+  namespace: kubevirt
+spec:
+  imagePullPolicy: IfNotPresent
+  # Un seul nœud : inutile de doubler virt-api et virt-controller.
+  infra:
+    replicas: 1
+  # Nœud à 4 Go : réservation de virt-api réduite (500Mi par défaut).
+  # À retirer dès que le nœud a plus de mémoire.
+  customizeComponents:
+    patches:
+      - resourceType: Deployment
+        resourceName: virt-api
+        type: strategic
+        patch: '{"spec":{"template":{"spec":{"containers":[{"name":"virt-api","resources":{"requests":{"memory":"150Mi"}}}]}}}}'

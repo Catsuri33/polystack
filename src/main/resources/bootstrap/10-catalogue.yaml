@@ -1,0 +1,232 @@
+# Catalogue PolyCloud : images (Glance), gabarits (Nova) et rôles des utilisateurs.
+# Appliqué par le Bootstrap une fois KubeVirt et CDI déployés.
+# Les DataVolume ne sont créés que si leur PVC n'existe pas (pas de réimport).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+---
+# ---------- Images ----------
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: debian-13
+  namespace: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+  annotations:
+    # local-path est en WaitForFirstConsumer : sans ça, l'import n'a jamais lieu.
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+    polycloud.io/display-name: "Debian 13 (Trixie)"
+spec:
+  source:
+    http:
+      url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+  storage:
+    storageClassName: local-path
+    accessModes: [ReadWriteOnce]
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 4Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: debian-13
+  namespace: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+    polycloud.io/image: "true"
+  annotations:
+    polycloud.io/display-name: "Debian 13 (Trixie)"
+spec:
+  source:
+    pvc:
+      name: debian-13
+      namespace: polycloud-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: ubuntu-24-04
+  namespace: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+    polycloud.io/display-name: "Ubuntu 24.04 LTS"
+spec:
+  source:
+    http:
+      url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+  storage:
+    storageClassName: local-path
+    accessModes: [ReadWriteOnce]
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 5Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: ubuntu-24-04
+  namespace: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+    polycloud.io/image: "true"
+  annotations:
+    polycloud.io/display-name: "Ubuntu 24.04 LTS"
+spec:
+  source:
+    pvc:
+      name: ubuntu-24-04
+      namespace: polycloud-images
+---
+# ---------- Gabarits (définis par l'admin, lecture seule pour les utilisateurs) ----------
+# Dimensionnés pour le nœud actuel (~7,6 Go allouables).
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  name: pc.small
+  labels:
+    app.kubernetes.io/part-of: polycloud
+    polycloud.io/flavor: "true"
+spec:
+  cpu:
+    guest: 1
+  memory:
+    guest: 1Gi
+---
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  name: pc.medium
+  labels:
+    app.kubernetes.io/part-of: polycloud
+    polycloud.io/flavor: "true"
+spec:
+  cpu:
+    guest: 2
+  memory:
+    guest: 2Gi
+---
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  name: pc.large
+  labels:
+    app.kubernetes.io/part-of: polycloud
+    polycloud.io/flavor: "true"
+spec:
+  cpu:
+    guest: 2
+  memory:
+    guest: 4Gi
+---
+# ---------- Droits des utilisateurs ----------
+# Lié par un RoleBinding dans le seul namespace pc-<user> : aucun droit ailleurs.
+# Aucun droit d'écriture sur ResourceQuota, LimitRange, Role, RoleBinding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: polycloud-user
+  labels:
+    app.kubernetes.io/part-of: polycloud
+rules:
+  - apiGroups: [kubevirt.io]
+    resources: [virtualmachines, virtualmachineinstances]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [subresources.kubevirt.io]
+    resources:
+      - virtualmachines/start
+      - virtualmachines/stop
+      - virtualmachines/restart
+      - virtualmachineinstances/console
+      - virtualmachineinstances/vnc
+      - virtualmachineinstances/portforward
+    verbs: [get, update]
+  - apiGroups: [cdi.kubevirt.io]
+    resources: [datavolumes]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods, services, persistentvolumeclaims, configmaps, secrets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [events, resourcequotas, limitranges]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, deployments/scale]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+# Lecture du catalogue de gabarits (ressources de niveau cluster).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: polycloud-catalog-reader
+  labels:
+    app.kubernetes.io/part-of: polycloud
+rules:
+  - apiGroups: [instancetype.kubevirt.io]
+    resources: [virtualmachineclusterinstancetypes, virtualmachineclusterpreferences]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: polycloud-catalog-reader
+  labels:
+    app.kubernetes.io/part-of: polycloud
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: polycloud-catalog-reader
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: polycloud:users
+---
+# Clonage des images : CDI vérifie que le demandeur peut lire la source.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: polycloud-image-cloner
+  namespace: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+rules:
+  - apiGroups: [cdi.kubevirt.io]
+    resources: [datasources]
+    verbs: [get, list, watch]
+  - apiGroups: [cdi.kubevirt.io]
+    resources: [datavolumes/source]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: polycloud-image-cloner
+  namespace: polycloud-images
+  labels:
+    app.kubernetes.io/part-of: polycloud
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: polycloud-image-cloner
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: polycloud:users
