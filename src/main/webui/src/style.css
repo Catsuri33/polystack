@@ -22,3 +22,11 @@ button {
 }
 button:disabled { opacity: 0.6; cursor: default; }
 .error { color: #b00020; margin: 0; font-size: 0.9rem; }
+.install { max-width: 480px; margin: 3rem auto; }
+.install ul { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.4rem; }
+.step .icon { display: inline-block; width: 1.5rem; }
+.step.pending { opacity: 0.5; }
+.step.running .icon { color: #3b2a8f; }
+.step.done .icon { color: #1b7f3b; }
+.step.failed .icon { color: #b00020; }
+.step .error { margin-left: 1.5rem; }
