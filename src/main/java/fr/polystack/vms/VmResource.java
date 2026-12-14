@@ -38,6 +38,9 @@ public class VmResource {
 
     /** Sends the full state now and then, even without changes: resynchronises the console. */
     static final Duration HEARTBEAT = Duration.ofSeconds(30);
+    /** Changes arriving within this window trigger a single refresh. */
+    static final Duration COALESCE = Duration.ofMillis(300);
+    private static final Object REFRESH = new Object();
 
     @Inject
     VmService vms;
@@ -90,6 +93,10 @@ public class VmResource {
     /**
      * Real time: the full list of VMs, sent again on every change to a VM or an
      * instance (Kubernetes watch on behalf of the user). The browser reconnects by itself.
+     *
+     * <p>Watch events and heartbeat ticks arrive on Vert.x I/O threads, which the Kubernetes
+     * client itself needs to receive responses: they only emit a refresh signal. The blocking
+     * list call runs on a worker thread, once per burst of changes.
      */
     @GET
     @Path("/events")
@@ -100,22 +107,11 @@ public class VmResource {
         KubernetesClient as = as();
         String ns = Identity.namespace(username);
 
-        Multi<List<VmService.VmView>> changes = Multi.createFrom().emitter(emitter -> {
-            Runnable push = () -> {
-                synchronized (emitter) {
-                    if (!emitter.isCancelled()) {
-                        emitter.emit(vms.list(as, username));
-                    }
-                }
-            };
+        Multi<Object> changes = Multi.createFrom().emitter(emitter -> {
             Watcher<GenericKubernetesResource> watcher = new Watcher<>() {
                 @Override
                 public void eventReceived(Action action, GenericKubernetesResource resource) {
-                    try {
-                        push.run();
-                    } catch (RuntimeException e) {
-                        emitter.fail(e);
-                    }
+                    emitter.emit(REFRESH);
                 }
 
                 @Override
@@ -129,13 +125,18 @@ public class VmResource {
                 vmWatch.close();
                 vmiWatch.close();
             });
-            push.run();
+            emitter.emit(REFRESH);
         });
-        Multi<List<VmService.VmView>> heartbeat = Multi.createFrom().ticks().every(HEARTBEAT)
-                .map(tick -> vms.list(as, username));
+        Multi<Object> heartbeat = Multi.createFrom().ticks().every(HEARTBEAT).map(tick -> REFRESH);
 
-        return Multi.createBy().merging().streams(changes, heartbeat)
-                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool());
+        return Multi.createBy().merging().streams(
+                        // Opening the watches blocks too: subscribe on a worker thread.
+                        changes.runSubscriptionOn(Infrastructure.getDefaultWorkerPool()),
+                        heartbeat)
+                .group().intoLists().every(COALESCE)
+                .select().where(signals -> !signals.isEmpty())
+                .emitOn(Infrastructure.getDefaultWorkerPool())
+                .map(signals -> vms.list(as, username));
     }
 
     private String username() {
