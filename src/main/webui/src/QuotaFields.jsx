@@ -1,6 +1,6 @@
 import { QUOTA_FIELDS } from './quota.js'
 
-// Champs de saisie d'un quota.
+// Input fields for a quota.
 export default function QuotaFields({ quota, onChange }) {
   return (
     <div className="quota-fields">

@@ -11,7 +11,7 @@ const STATUS_CLASS = {
   WaitingForVolumeBinding: 'busy',
 }
 
-// Machines virtuelles de l'utilisateur, mises à jour en temps réel (SSE).
+// The user's virtual machines, updated in real time (SSE).
 export default function Vms({ user }) {
   const [vms, setVms] = useState(null)
   const [live, setLive] = useState(false)
@@ -21,14 +21,14 @@ export default function Vms({ user }) {
   const [form, setForm] = useState({ name: '', image: '', flavor: '', sshKey: '' })
   const [busy, setBusy] = useState(false)
 
-  // Flux d'état : le serveur renvoie la liste complète à chaque changement dans Kubernetes.
+  // Status stream: the server sends the full list on every change in Kubernetes.
   useEffect(() => {
     const source = new EventSource('/api/vms/events')
     source.onmessage = (e) => {
       setVms(JSON.parse(e.data))
       setLive(true)
     }
-    source.onerror = () => setLive(false) // EventSource se reconnecte tout seul
+    source.onerror = () => setLive(false) // EventSource reconnects by itself
     return () => source.close()
   }, [])
 
@@ -58,7 +58,7 @@ export default function Vms({ user }) {
   }
 
   async function action(vm, verb) {
-    if (verb === 'delete' && !confirm(`Supprimer ${vm.name} et son disque ?`)) return
+    if (verb === 'delete' && !confirm(`Delete ${vm.name} and its disk?`)) return
     setError(null)
     try {
       if (verb === 'delete') await api(`/vms/${vm.name}`, { method: 'DELETE' })
@@ -69,28 +69,29 @@ export default function Vms({ user }) {
   }
 
   const sshUser = (vm) => images.find((i) => i.name === vm.image)?.sshUser ?? 'user'
+  const firstRunning = vms?.find((vm) => vm.running)
 
   return (
     <div className="stack">
       <section className="card">
         <h2>
-          Machines virtuelles <span className={live ? 'live on' : 'live'}>{live ? '● en direct' : '○ reconnexion…'}</span>
+          Virtual machines <span className={live ? 'live on' : 'live'}>{live ? '● live' : '○ reconnecting…'}</span>
         </h2>
         {error && <p className="error">{error}</p>}
         {vms === null ? (
-          <p className="muted">Chargement…</p>
+          <p className="muted">Loading…</p>
         ) : vms.length === 0 ? (
-          <p className="muted">Aucune VM. Créez-en une ci-dessous.</p>
+          <p className="muted">No VMs yet. Create one below.</p>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Nom</th>
+                <th>Name</th>
                 <th>Image</th>
-                <th>Gabarit</th>
-                <th>État</th>
-                <th>Adresse</th>
-                <th>Nœud</th>
+                <th>Flavor</th>
+                <th>Status</th>
+                <th>Address</th>
+                <th>Node</th>
                 <th></th>
               </tr>
             </thead>
@@ -108,43 +109,42 @@ export default function Vms({ user }) {
                   <td>{vm.node ?? '—'}</td>
                   <td className="actions">
                     {vm.status === 'Stopped' ? (
-                      <button className="secondary" onClick={() => action(vm, 'start')}>Démarrer</button>
+                      <button className="secondary" onClick={() => action(vm, 'start')}>Start</button>
                     ) : (
                       <>
-                        <button className="secondary" onClick={() => action(vm, 'stop')}>Arrêter</button>
+                        <button className="secondary" onClick={() => action(vm, 'stop')}>Stop</button>
                         <button className="secondary" onClick={() => action(vm, 'restart')} disabled={!vm.running}>
-                          Redémarrer
+                          Restart
                         </button>
                       </>
                     )}
-                    <button className="danger" onClick={() => action(vm, 'delete')}>Supprimer</button>
+                    <button className="danger" onClick={() => action(vm, 'delete')}>Delete</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        {vms?.some((vm) => vm.running) && (
+        {firstRunning && (
           <p className="muted small">
-            Connexion SSH avec votre kubeconfig (onglet « Mon compte ») :{' '}
+            SSH with your kubeconfig ("My account" tab):{' '}
             <code>
-              virtctl ssh {sshUser(vms.find((vm) => vm.running))}@vm/{vms.find((vm) => vm.running).name} -n pc-
-              {user.username}
+              virtctl ssh {sshUser(firstRunning)}@vm/{firstRunning.name} -n pc-{user.username}
             </code>
           </p>
         )}
       </section>
 
       <form className="card form" onSubmit={create}>
-        <h2>Nouvelle VM</h2>
+        <h2>New VM</h2>
         <div className="row">
           <label>
-            Nom
+            Name
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               pattern="[a-z]([a-z0-9-]{0,38}[a-z0-9])?"
-              title="Lettres minuscules, chiffres et tirets"
+              title="Lowercase letters, digits and hyphens"
               required
             />
           </label>
@@ -154,34 +154,34 @@ export default function Vms({ user }) {
               {images.map((i) => (
                 <option key={i.name} value={i.name} disabled={!i.ready}>
                   {i.displayName}
-                  {i.ready ? '' : ' (import en cours…)'}
+                  {i.ready ? '' : ' (importing…)'}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Gabarit
+            Flavor
             <select value={selected.flavor} onChange={(e) => setForm({ ...form, flavor: e.target.value })} required>
               {flavors.map((f) => (
                 <option key={f.name} value={f.name}>
-                  {f.name} — {f.cpu} vCPU, {f.memory}
+                  {f.name}: {f.cpu} vCPU, {f.memory}
                 </option>
               ))}
             </select>
           </label>
         </div>
         <label>
-          Clé SSH publique
+          Public SSH key
           <textarea
             rows={3}
             value={form.sshKey}
             onChange={(e) => setForm({ ...form, sshKey: e.target.value })}
-            placeholder="ssh-ed25519 AAAA… vous@machine"
+            placeholder="ssh-ed25519 AAAA… you@machine"
             required
           />
         </label>
         <div className="row">
-          <button disabled={busy || !selected.image}>{busy ? 'Création…' : 'Créer la VM'}</button>
+          <button disabled={busy || !selected.image}>{busy ? 'Creating…' : 'Create VM'}</button>
         </div>
       </form>
     </div>

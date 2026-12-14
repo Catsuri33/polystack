@@ -3,11 +3,11 @@ import { api } from './api.js'
 import { DEFAULT_QUOTA, QUOTA_FIELDS, usage } from './quota.js'
 import QuotaFields from './QuotaFields.jsx'
 
-// Administration : comptes utilisateurs et quotas.
+// Administration: user accounts and quotas.
 export default function AdminUsers() {
   const [users, setUsers] = useState([])
   const [error, setError] = useState(null)
-  const [editing, setEditing] = useState(null) // null : création ; sinon nom de l'utilisateur
+  const [editing, setEditing] = useState(null) // null: creating; otherwise the username being edited
   const [form, setForm] = useState({ username: '', password: '', quota: DEFAULT_QUOTA })
   const [busy, setBusy] = useState(false)
 
@@ -38,7 +38,7 @@ export default function AdminUsers() {
   }
 
   async function remove(username) {
-    if (!confirm(`Supprimer ${username} et tout son espace (VM, volumes…) ?`)) return
+    if (!confirm(`Delete ${username} and their whole space (VMs, volumes…)?`)) return
     setError(null)
     try {
       await api(`/admin/users/${username}`, { method: 'DELETE' })
@@ -52,14 +52,14 @@ export default function AdminUsers() {
   return (
     <div className="stack">
       <section className="card">
-        <h2>Utilisateurs</h2>
+        <h2>Users</h2>
         {users.length === 0 ? (
-          <p className="muted">Aucun utilisateur pour l'instant.</p>
+          <p className="muted">No users yet.</p>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Utilisateur</th>
+                <th>User</th>
                 {QUOTA_FIELDS.map((f) => (
                   <th key={f.field}>{f.label}</th>
                 ))}
@@ -87,7 +87,7 @@ export default function AdminUsers() {
                       Quota
                     </button>
                     <button className="danger" onClick={() => remove(u.username)}>
-                      Supprimer
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -98,21 +98,21 @@ export default function AdminUsers() {
       </section>
 
       <form className="card form" onSubmit={submit}>
-        <h2>{editing ? `Quota de ${editing}` : 'Nouvel utilisateur'}</h2>
+        <h2>{editing ? `Quota for ${editing}` : 'New user'}</h2>
         {!editing && (
           <div className="row">
             <label>
-              Identifiant
+              Username
               <input
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}
                 pattern="[a-z]([a-z0-9-]{0,28}[a-z0-9])?"
-                title="Lettres minuscules, chiffres et tirets"
+                title="Lowercase letters, digits and hyphens"
                 required
               />
             </label>
             <label>
-              Mot de passe
+              Password
               <input
                 type="password"
                 minLength={8}
@@ -127,10 +127,10 @@ export default function AdminUsers() {
         <QuotaFields quota={form.quota} onChange={(quota) => setForm({ ...form, quota })} />
         {error && <p className="error">{error}</p>}
         <div className="row">
-          <button disabled={busy}>{editing ? 'Enregistrer le quota' : 'Créer'}</button>
+          <button disabled={busy}>{editing ? 'Save quota' : 'Create'}</button>
           {editing && (
             <button type="button" className="secondary" onClick={reset}>
-              Annuler
+              Cancel
             </button>
           )}
         </div>

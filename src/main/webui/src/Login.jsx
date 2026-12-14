@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from './api.js'
 
-// Formulaire de connexion. L'endpoint /api/auth/login arrive à l'étape 4.
+// Sign-in form.
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -15,7 +15,7 @@ export default function Login({ onLogin }) {
     try {
       onLogin(await api('/auth/login', { method: 'POST', body: { username, password } }))
     } catch (err) {
-      setError(err.status === 401 ? 'Identifiant ou mot de passe incorrect.' : err.message)
+      setError(err.status === 401 ? 'Wrong username or password.' : err.message)
     } finally {
       setBusy(false)
     }
@@ -23,17 +23,17 @@ export default function Login({ onLogin }) {
 
   return (
     <form className="card login" onSubmit={submit}>
-      <h2>Connexion</h2>
+      <h2>Sign in</h2>
       <label>
-        Identifiant
+        Username
         <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
       </label>
       <label>
-        Mot de passe
+        Password
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
       </label>
       {error && <p className="error">{error}</p>}
-      <button disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
+      <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
   )
 }

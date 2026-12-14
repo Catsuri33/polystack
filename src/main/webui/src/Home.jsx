@@ -3,12 +3,12 @@ import Account from './Account.jsx'
 import AdminUsers from './AdminUsers.jsx'
 import Vms from './Vms.jsx'
 
-// Pages disponibles selon le rôle.
+// Pages available for each role.
 const PAGES = {
-  admin: [{ id: 'users', label: 'Utilisateurs', render: () => <AdminUsers /> }],
+  admin: [{ id: 'users', label: 'Users', render: () => <AdminUsers /> }],
   user: [
-    { id: 'vms', label: 'Machines virtuelles', render: (user) => <Vms user={user} /> },
-    { id: 'account', label: 'Mon compte', render: (user) => <Account user={user} /> },
+    { id: 'vms', label: 'Virtual machines', render: (user) => <Vms user={user} /> },
+    { id: 'account', label: 'My account', render: (user) => <Account user={user} /> },
   ],
 }
 

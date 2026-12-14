@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
-import Install from './Install.jsx'
 import Home from './Home.jsx'
+import Install from './Install.jsx'
 import Login from './Login.jsx'
 
 export default function App() {
   const [status, setStatus] = useState(null)
-  // undefined : pas encore vérifié ; null : pas de session.
+  // undefined: not checked yet; null: no session.
   const [user, setUser] = useState(undefined)
 
-  // Relit l'état toutes les 3 s tant que l'installation n'est pas finie.
+  // Polls the status every 3 s until the installation is finished.
   useEffect(() => {
     let timer
     const poll = () =>
@@ -26,7 +26,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [])
 
-  // Une fois installé : reprend la session en cours (cookie), s'il y en a une.
+  // Once installed: resume the current session (cookie), if there is one.
   useEffect(() => {
     if (status?.ready) api('/auth/me').then(setUser).catch(() => setUser(null))
   }, [status?.ready])
@@ -38,7 +38,7 @@ export default function App() {
 
   let content
   if (!status) content = null
-  else if (status.error) content = <p className="error">API injoignable, nouvel essai…</p>
+  else if (status.error) content = <p className="error">API unreachable, retrying…</p>
   else if (!status.ready) content = <Install steps={status.steps} />
   else if (user === undefined) content = null
   else if (!user) content = <Login onLogin={setUser} />
@@ -52,7 +52,7 @@ export default function App() {
         {user && (
           <span className="user">
             {user.username}
-            <button className="link" onClick={logout}>Se déconnecter</button>
+            <button className="link" onClick={logout}>Sign out</button>
           </span>
         )}
       </header>

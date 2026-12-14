@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import { QUOTA_FIELDS, usage } from './quota.js'
 
-// Espace de l'utilisateur : son quota et son fichier de connexion kubectl.
+// The user's space: their quota and their kubectl connection file.
 export default function Account({ user }) {
   const [quota, setQuota] = useState(null)
   const [error, setError] = useState(null)
@@ -14,11 +14,11 @@ export default function Account({ user }) {
   return (
     <div className="stack">
       <section className="card">
-        <h2>Mon quota</h2>
+        <h2>My quota</h2>
         {error && <p className="error">{error}</p>}
         {quota && (
           <>
-            <p className="muted">Espace : {quota.namespace}</p>
+            <p className="muted">Namespace: {quota.namespace}</p>
             <table>
               <tbody>
                 {QUOTA_FIELDS.map((f) => (
@@ -33,13 +33,13 @@ export default function Account({ user }) {
         )}
       </section>
       <section className="card">
-        <h2>Accès kubectl</h2>
+        <h2>kubectl access</h2>
         <p>
-          Ce fichier vous connecte au cluster en tant que <code>polystack:{user.username}</code>, avec exactement les
-          mêmes droits que dans la console. Il est valable 30 jours ; téléchargez-en un nouveau ensuite.
+          This file connects you to the cluster as <code>polystack:{user.username}</code>, with exactly the same
+          permissions as in the console. It is valid for 30 days; download a new one afterwards.
         </p>
         <a className="button" href="/api/me/kubeconfig" download>
-          Télécharger mon kubeconfig
+          Download my kubeconfig
         </a>
         <pre>KUBECONFIG=polystack-{user.username}.kubeconfig kubectl get vm</pre>
       </section>

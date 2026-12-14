@@ -1,4 +1,4 @@
-// Appels à l'API PolyStack : même origine, la session passe par un cookie.
+// Calls to the PolyStack API: same origin, the session travels in a cookie.
 export class ApiError extends Error {
   constructor(status, message) {
     super(message)
@@ -14,6 +14,6 @@ export async function api(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null
-  if (!res.ok) throw new ApiError(res.status, data?.message ?? `Erreur ${res.status}`)
+  if (!res.ok) throw new ApiError(res.status, data?.message ?? `Error ${res.status}`)
   return data
 }
