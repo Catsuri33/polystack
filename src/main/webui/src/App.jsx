@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import Install from './Install.jsx'
+import Home from './Home.jsx'
 import Login from './Login.jsx'
 
 export default function App() {
@@ -41,7 +42,7 @@ export default function App() {
   else if (!status.ready) content = <Install steps={status.steps} />
   else if (user === undefined) content = null
   else if (!user) content = <Login onLogin={setUser} />
-  else content = <p>Connecté en tant que {user.username} ({user.role === 'admin' ? 'administrateur' : 'utilisateur'}).</p>
+  else content = <Home user={user} />
 
   return (
     <>

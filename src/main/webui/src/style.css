@@ -32,3 +32,23 @@ button:disabled { opacity: 0.6; cursor: default; }
 .step .error { margin-left: 1.5rem; }
 header .user { margin-left: auto; display: flex; gap: 1rem; align-items: baseline; }
 button.link { background: none; padding: 0; color: inherit; text-decoration: underline; opacity: 0.85; }
+.stack { display: grid; gap: 1.5rem; max-width: 1100px; margin: 0 auto; }
+.card h2 { margin-top: 0; font-size: 1.1rem; }
+nav { display: flex; gap: 0.5rem; max-width: 1100px; margin: 0 auto 1rem; }
+button.tab { background: none; color: #3b2a8f; border-bottom: 2px solid transparent; border-radius: 0; }
+button.tab.active { border-bottom-color: #3b2a8f; font-weight: 600; }
+button.secondary { background: #e8e6f3; color: #3b2a8f; }
+button.danger { background: #b00020; }
+a.button {
+  display: inline-block; padding: 0.6rem 1rem; border-radius: 4px; background: #3b2a8f;
+  color: white; text-decoration: none;
+}
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #eee; vertical-align: top; }
+td.actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+td.actions button { padding: 0.35rem 0.7rem; }
+.form { display: grid; gap: 1rem; }
+.row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.row label { flex: 1; min-width: 200px; }
+.quota-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+pre { background: #f4f4f8; padding: 0.75rem; border-radius: 4px; overflow-x: auto; }
