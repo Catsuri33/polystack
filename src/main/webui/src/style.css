@@ -1,0 +1,24 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d1d2b;
+  background: #f4f4f8;
+}
+body { margin: 0; }
+header {
+  display: flex; align-items: baseline; gap: 1rem;
+  padding: 0.75rem 1.5rem; background: #3b2a8f; color: white;
+}
+header h1 { margin: 0; font-size: 1.25rem; }
+.muted { opacity: 0.7; font-size: 0.85rem; }
+main { padding: 1.5rem; }
+.card { background: white; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px #0002; }
+.login { max-width: 320px; margin: 3rem auto; display: grid; gap: 0.75rem; }
+.login h2 { margin: 0 0 0.5rem; }
+label { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+input { padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+button {
+  padding: 0.6rem; border: 0; border-radius: 4px; background: #3b2a8f; color: white;
+  font: inherit; cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+.error { color: #b00020; margin: 0; font-size: 0.9rem; }
