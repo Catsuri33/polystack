@@ -1,7 +1,9 @@
 package fr.polystack.bootstrap;
 
+import fr.polystack.auth.AccountStore;
 import fr.polystack.bootstrap.BootstrapState.Phase;
 import fr.polystack.bootstrap.BootstrapState.Step;
+import fr.polystack.users.UserProvisioner;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.api.model.apiextensions.v1.CustomResourceDefinition;
@@ -43,6 +45,12 @@ public class Bootstrap {
     @Inject
     Accounts accounts;
 
+    @Inject
+    AccountStore accountStore;
+
+    @Inject
+    UserProvisioner provisioner;
+
     @ConfigProperty(name = "polystack.bootstrap.enabled", defaultValue = "true")
     boolean enabled;
 
@@ -75,7 +83,8 @@ public class Bootstrap {
                         () -> waitDeployed("cdi.kubevirt.io/v1beta1", "CDI", null, "cdi")),
                 new Task("catalogue", "Images, flavors and roles", () -> apply("10-catalogue.yaml")),
                 new Task("session-key", "Session signing key", accounts::ensureSessionKey),
-                new Task("admin", "Administrator account", accounts::ensureAdmin));
+                new Task("admin", "Administrator account", accounts::ensureAdmin),
+                new Task("users", "Existing user spaces", this::reconcileUsers));
     }
 
     void onStart(@Observes StartupEvent ev) {
@@ -129,6 +138,11 @@ public class Bootstrap {
             }
         }
         return true;
+    }
+
+    /** Re-applies every existing user's space (without touching quotas), so upgrades reach them too. */
+    private void reconcileUsers() {
+        accountStore.users().forEach(account -> provisioner.reconcile(account.username()));
     }
 
     /** Applies a bootstrap/ file resource by resource, with server-side apply. */

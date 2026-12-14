@@ -132,6 +132,9 @@ lighter than generating classes from 11,000 lines of CRDs for a few fields.
   `ResourceQuota`, `LimitRange`, `Role`, `RoleBinding`: users cannot change their quota or
   permissions.
 - The `polystack:users` group can read flavors and clone the images of `polystack-images`.
+  When KubeVirt creates a VM disk, CDI checks the clone permission of the VM's ServiceAccount
+  rather than the user's, so each user also gets a RoleBinding in `polystack-images` for the
+  ServiceAccounts of their own namespace (`system:serviceaccounts:pc-<name>`), removed with the user.
 - The `polystack` ServiceAccount is cluster-admin: it installs operators (CRDs, webhooks), creates
   namespaces, approves certificates, and the administrator sees everything. It is the only
   privileged component, and it only acts in its own name for installation and administration.

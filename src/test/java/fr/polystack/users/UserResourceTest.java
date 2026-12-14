@@ -70,6 +70,13 @@ class UserResourceTest {
         NetworkPolicy deny = client.network().v1().networkPolicies().inNamespace("pc-alice").withName("polystack-default-deny").get();
         assertEquals(java.util.List.of("Ingress"), deny.getSpec().getPolicyTypes());
 
+        // The VM's ServiceAccounts (not the user) need the clone permission on images.
+        RoleBinding clone = client.rbac().roleBindings().inNamespace("polystack-images")
+                .withName("polystack-image-cloner-alice").get();
+        assertEquals("polystack-image-cloner", clone.getRoleRef().getName());
+        assertEquals("system:serviceaccounts:pc-alice", clone.getSubjects().get(0).getName());
+
+
         given().spec(admin).get("/api/admin/users").then().statusCode(200)
                 .body("username", hasItem("alice"));
 
@@ -104,6 +111,7 @@ class UserResourceTest {
 
         given().spec(admin).delete("/api/admin/users/erin").then().statusCode(204);
         assertNull(client.secrets().inNamespace("polystack").withName("account-erin").get());
+        assertNull(client.rbac().roleBindings().inNamespace("polystack-images").withName("polystack-image-cloner-erin").get());
         given().spec(admin).delete("/api/admin/users/admin").then().statusCode(404);
     }
 
