@@ -30,3 +30,5 @@ button:disabled { opacity: 0.6; cursor: default; }
 .step.done .icon { color: #1b7f3b; }
 .step.failed .icon { color: #b00020; }
 .step .error { margin-left: 1.5rem; }
+header .user { margin-left: auto; display: flex; gap: 1rem; align-items: baseline; }
+button.link { background: none; padding: 0; color: inherit; text-decoration: underline; opacity: 0.85; }
