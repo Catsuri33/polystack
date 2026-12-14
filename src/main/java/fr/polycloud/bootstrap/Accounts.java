@@ -46,7 +46,7 @@ public class Accounts {
     }
 
     /** Paire RSA qui signe et vérifie les jetons de session, partagée par tous les réplicas. */
-    void ensureSessionKey() throws NoSuchAlgorithmException {
+    public void ensureSessionKey() throws NoSuchAlgorithmException {
         if (secret(SESSION_KEY_SECRET) != null) {
             return;
         }
@@ -56,8 +56,8 @@ public class Accounts {
         createIfAbsent(new SecretBuilder()
                 .withNewMetadata().withName(SESSION_KEY_SECRET).withNamespace(namespace)
                 .addToLabels(LABEL_PART_OF, "polycloud").endMetadata()
-                .addToStringData("private.pem", pem("PRIVATE KEY", pair.getPrivate().getEncoded()))
-                .addToStringData("public.pem", pem("PUBLIC KEY", pair.getPublic().getEncoded()))
+                .addToData("private.pem", b64(pem("PRIVATE KEY", pair.getPrivate().getEncoded())))
+                .addToData("public.pem", b64(pem("PUBLIC KEY", pair.getPublic().getEncoded())))
                 .build());
     }
 
@@ -65,7 +65,7 @@ public class Accounts {
      * Crée le compte admin avec un mot de passe aléatoire, lisible une fois dans
      * le Secret polycloud-initial-admin (comme le fait Argo CD).
      */
-    void ensureAdmin() {
+    public void ensureAdmin() {
         if (secret(accountSecretName(ADMIN)) != null) {
             return;
         }
@@ -76,7 +76,7 @@ public class Accounts {
                 .addToLabels(LABEL_ACCOUNT, ADMIN)
                 .addToLabels(LABEL_ROLE, "admin")
                 .endMetadata()
-                .addToStringData("passwordHash", BcryptUtil.bcryptHash(password))
+                .addToData("passwordHash", b64(BcryptUtil.bcryptHash(password)))
                 .build());
         Log.infof("Compte administrateur créé. Mot de passe : kubectl -n %s get secret %s -o jsonpath='{.data.password}' | base64 -d",
                 namespace, INITIAL_ADMIN_SECRET);
@@ -90,8 +90,8 @@ public class Accounts {
             boolean created = createIfAbsent(new SecretBuilder()
                     .withNewMetadata().withName(INITIAL_ADMIN_SECRET).withNamespace(namespace)
                     .addToLabels(LABEL_PART_OF, "polycloud").endMetadata()
-                    .addToStringData("username", ADMIN)
-                    .addToStringData("password", generated)
+                    .addToData("username", b64(ADMIN))
+                    .addToData("password", b64(generated))
                     .build());
             if (created) {
                 return generated;
@@ -117,6 +117,10 @@ public class Accounts {
             }
             throw e;
         }
+    }
+
+    private static String b64(String value) {
+        return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String randomPassword() {
