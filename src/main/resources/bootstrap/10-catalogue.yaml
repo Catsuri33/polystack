@@ -1,26 +1,26 @@
-# Catalogue PolyCloud : images (Glance), gabarits (Nova) et rôles des utilisateurs.
+# Catalogue PolyStack : images (Glance), gabarits (Nova) et rôles des utilisateurs.
 # Appliqué par le Bootstrap une fois KubeVirt et CDI déployés.
 # Les DataVolume ne sont créés que si leur PVC n'existe pas (pas de réimport).
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: polycloud-images
+  name: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 ---
 # ---------- Images ----------
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
   name: debian-13
-  namespace: polycloud-images
+  namespace: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
   annotations:
     # local-path est en WaitForFirstConsumer : sans ça, l'import n'a jamais lieu.
     cdi.kubevirt.io/storage.bind.immediate.requested: "true"
-    polycloud.io/display-name: "Debian 13 (Trixie)"
+    polystack.io/display-name: "Debian 13 (Trixie)"
 spec:
   source:
     http:
@@ -37,29 +37,29 @@ apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataSource
 metadata:
   name: debian-13
-  namespace: polycloud-images
+  namespace: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
-    polycloud.io/image: "true"
+    app.kubernetes.io/part-of: polystack
+    polystack.io/image: "true"
   annotations:
-    polycloud.io/display-name: "Debian 13 (Trixie)"
-    polycloud.io/ssh-user: debian
+    polystack.io/display-name: "Debian 13 (Trixie)"
+    polystack.io/ssh-user: debian
 spec:
   source:
     pvc:
       name: debian-13
-      namespace: polycloud-images
+      namespace: polystack-images
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
   name: ubuntu-24-04
-  namespace: polycloud-images
+  namespace: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
   annotations:
     cdi.kubevirt.io/storage.bind.immediate.requested: "true"
-    polycloud.io/display-name: "Ubuntu 24.04 LTS"
+    polystack.io/display-name: "Ubuntu 24.04 LTS"
 spec:
   source:
     http:
@@ -76,18 +76,18 @@ apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataSource
 metadata:
   name: ubuntu-24-04
-  namespace: polycloud-images
+  namespace: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
-    polycloud.io/image: "true"
+    app.kubernetes.io/part-of: polystack
+    polystack.io/image: "true"
   annotations:
-    polycloud.io/display-name: "Ubuntu 24.04 LTS"
-    polycloud.io/ssh-user: ubuntu
+    polystack.io/display-name: "Ubuntu 24.04 LTS"
+    polystack.io/ssh-user: ubuntu
 spec:
   source:
     pvc:
       name: ubuntu-24-04
-      namespace: polycloud-images
+      namespace: polystack-images
 ---
 # ---------- Gabarits (définis par l'admin, lecture seule pour les utilisateurs) ----------
 # Dimensionnés pour le nœud actuel (~7,6 Go allouables).
@@ -96,8 +96,8 @@ kind: VirtualMachineClusterInstancetype
 metadata:
   name: pc.small
   labels:
-    app.kubernetes.io/part-of: polycloud
-    polycloud.io/flavor: "true"
+    app.kubernetes.io/part-of: polystack
+    polystack.io/flavor: "true"
 spec:
   cpu:
     guest: 1
@@ -109,8 +109,8 @@ kind: VirtualMachineClusterInstancetype
 metadata:
   name: pc.medium
   labels:
-    app.kubernetes.io/part-of: polycloud
-    polycloud.io/flavor: "true"
+    app.kubernetes.io/part-of: polystack
+    polystack.io/flavor: "true"
 spec:
   cpu:
     guest: 2
@@ -122,8 +122,8 @@ kind: VirtualMachineClusterInstancetype
 metadata:
   name: pc.large
   labels:
-    app.kubernetes.io/part-of: polycloud
-    polycloud.io/flavor: "true"
+    app.kubernetes.io/part-of: polystack
+    polystack.io/flavor: "true"
 spec:
   cpu:
     guest: 2
@@ -136,9 +136,9 @@ spec:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: polycloud-user
+  name: polystack-user
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 rules:
   - apiGroups: [kubevirt.io]
     resources: [virtualmachines, virtualmachineinstances]
@@ -178,9 +178,9 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: polycloud-catalog-reader
+  name: polystack-catalog-reader
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 rules:
   - apiGroups: [instancetype.kubevirt.io]
     resources: [virtualmachineclusterinstancetypes, virtualmachineclusterpreferences]
@@ -189,26 +189,26 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: polycloud-catalog-reader
+  name: polystack-catalog-reader
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: polycloud-catalog-reader
+  name: polystack-catalog-reader
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: polycloud:users
+    name: polystack:users
 ---
 # Clonage des images : CDI vérifie que le demandeur peut lire la source.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: polycloud-image-cloner
-  namespace: polycloud-images
+  name: polystack-image-cloner
+  namespace: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 rules:
   - apiGroups: [cdi.kubevirt.io]
     resources: [datasources]
@@ -220,15 +220,15 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: polycloud-image-cloner
-  namespace: polycloud-images
+  name: polystack-image-cloner
+  namespace: polystack-images
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: polycloud-image-cloner
+  name: polystack-image-cloner
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: polycloud:users
+    name: polystack:users

@@ -5,7 +5,7 @@ export default function Install({ steps }) {
   return (
     <div className="card install">
       <h2>Installation en cours…</h2>
-      <p className="muted">PolyCloud installe ses composants. Cette page se met à jour toute seule.</p>
+      <p className="muted">PolyStack installe ses composants. Cette page se met à jour toute seule.</p>
       <ul>
         {steps.map((s) => (
           <li key={s.id} className={`step ${s.phase.toLowerCase()}`}>

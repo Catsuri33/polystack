@@ -35,13 +35,13 @@ export default function Account({ user }) {
       <section className="card">
         <h2>Accès kubectl</h2>
         <p>
-          Ce fichier vous connecte au cluster en tant que <code>polycloud:{user.username}</code>, avec exactement les
+          Ce fichier vous connecte au cluster en tant que <code>polystack:{user.username}</code>, avec exactement les
           mêmes droits que dans la console. Il est valable 30 jours ; téléchargez-en un nouveau ensuite.
         </p>
         <a className="button" href="/api/me/kubeconfig" download>
           Télécharger mon kubeconfig
         </a>
-        <pre>KUBECONFIG=polycloud-{user.username}.kubeconfig kubectl get vm</pre>
+        <pre>KUBECONFIG=polystack-{user.username}.kubeconfig kubectl get vm</pre>
       </section>
     </div>
   )

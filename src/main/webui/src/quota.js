@@ -1,4 +1,4 @@
-// Ressources du quota : clé Kubernetes, champ du quota PolyCloud, libellé.
+// Ressources du quota : clé Kubernetes, champ du quota PolyStack, libellé.
 export const QUOTA_FIELDS = [
   { key: 'count/virtualmachines.kubevirt.io', field: 'vms', label: 'VM', type: 'number' },
   { key: 'pods', field: 'pods', label: 'Pods', type: 'number' },

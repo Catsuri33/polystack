@@ -1,4 +1,4 @@
-// Appels à l'API PolyCloud : même origine, la session passe par un cookie.
+// Appels à l'API PolyStack : même origine, la session passe par un cookie.
 export class ApiError extends Error {
   constructor(status, message) {
     super(message)

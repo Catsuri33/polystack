@@ -47,7 +47,7 @@ export default function App() {
   return (
     <>
       <header>
-        <h1>PolyCloud</h1>
+        <h1>PolyStack</h1>
         {status?.version && <span className="muted">v{status.version}</span>}
         {user && (
           <span className="user">

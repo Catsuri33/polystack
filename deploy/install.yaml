@@ -1,25 +1,25 @@
-# PolyCloud — installation en une ligne, sur un cluster Kubernetes nu :
-#   kubectl apply --server-side -f https://raw.githubusercontent.com/Catsuri33/polycloud/main/deploy/install.yaml
+# PolyStack — installation en une ligne, sur un cluster Kubernetes nu :
+#   kubectl apply --server-side -f https://raw.githubusercontent.com/Catsuri33/polystack/main/deploy/install.yaml
 #
-# Ce manifeste ne contient que l'API PolyCloud. Au démarrage, elle installe elle-même
+# Ce manifeste ne contient que l'API PolyStack. Au démarrage, elle installe elle-même
 # le reste (local-path, KubeVirt, CDI, images, gabarits, compte admin) : voir Bootstrap.java.
 # Le relancer ne casse et ne duplique rien.
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: polycloud
+  name: polystack
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
     pod-security.kubernetes.io/enforce: restricted
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: polycloud
-  namespace: polycloud
+  name: polystack
+  namespace: polystack
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 ---
 # cluster-admin : l'API installe des opérateurs (CRD, webhooks), crée les namespaces
 # des utilisateurs, approuve leurs certificats, et l'administrateur voit tout.
@@ -27,38 +27,38 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: polycloud
+  name: polystack
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: cluster-admin
 subjects:
   - kind: ServiceAccount
-    name: polycloud
-    namespace: polycloud
+    name: polystack
+    namespace: polystack
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: polycloud
-  namespace: polycloud
+  name: polystack
+  namespace: polystack
   labels:
-    app.kubernetes.io/name: polycloud
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/name: polystack
+    app.kubernetes.io/part-of: polystack
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: polycloud
+      app.kubernetes.io/name: polystack
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: polycloud
-        app.kubernetes.io/part-of: polycloud
+        app.kubernetes.io/name: polystack
+        app.kubernetes.io/part-of: polystack
     spec:
-      serviceAccountName: polycloud
+      serviceAccountName: polystack
       securityContext:
         runAsNonRoot: true
         runAsUser: 185
@@ -66,7 +66,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.io/catsuri33/polycloud:0.1.0
+          image: ghcr.io/catsuri33/polystack:0.1.0
           ports:
             - name: http
               containerPort: 8080
@@ -102,14 +102,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: polycloud
-  namespace: polycloud
+  name: polystack
+  namespace: polystack
   labels:
-    app.kubernetes.io/part-of: polycloud
+    app.kubernetes.io/part-of: polystack
 spec:
   type: NodePort
   selector:
-    app.kubernetes.io/name: polycloud
+    app.kubernetes.io/name: polystack
   ports:
     - name: http
       port: 80
