@@ -2,7 +2,9 @@ package fr.polycloud.auth;
 
 import fr.polycloud.bootstrap.Accounts;
 import io.fabric8.kubernetes.api.model.Secret;
+import io.fabric8.kubernetes.api.model.SecretBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -16,6 +18,8 @@ import org.wildfly.security.password.util.ModularCrypt;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -49,6 +53,42 @@ public class AccountStore {
         String hash = secret.map(s -> decode(s, "passwordHash")).orElse(DUMMY_HASH);
         boolean ok = verify(hash, password);
         return ok ? secret.map(AccountStore::toAccount) : Optional.empty();
+    }
+
+    /** Crée un compte utilisateur. @return false s'il existe déjà. */
+    public boolean create(String username, String password) {
+        Secret secret = new SecretBuilder()
+                .withNewMetadata().withName(Accounts.accountSecretName(username)).withNamespace(namespace)
+                .addToLabels(Accounts.LABEL_PART_OF, "polycloud")
+                .addToLabels(Accounts.LABEL_ACCOUNT, username)
+                .addToLabels(Accounts.LABEL_ROLE, Account.ROLE_USER)
+                .endMetadata()
+                .addToData("passwordHash", Base64.getEncoder().encodeToString(
+                        BcryptUtil.bcryptHash(password).getBytes(StandardCharsets.UTF_8)))
+                .build();
+        try {
+            client.secrets().inNamespace(namespace).resource(secret).create();
+            return true;
+        } catch (KubernetesClientException e) {
+            if (e.getCode() == 409) {
+                return false;
+            }
+            throw e;
+        }
+    }
+
+    public void delete(String username) {
+        client.secrets().inNamespace(namespace).withName(Accounts.accountSecretName(username)).delete();
+    }
+
+    /** Comptes utilisateurs (hors administrateurs), triés par nom. */
+    public List<Account> users() {
+        return client.secrets().inNamespace(namespace)
+                .withLabel(Accounts.LABEL_ROLE, Account.ROLE_USER)
+                .list().getItems().stream()
+                .map(AccountStore::toAccount)
+                .sorted(Comparator.comparing(Account::username))
+                .toList();
     }
 
     private Optional<Secret> secret(String username) {

@@ -1,10 +1,8 @@
 package fr.polycloud.auth;
 
+import fr.polycloud.TestAccounts;
 import fr.polycloud.bootstrap.Accounts;
-import io.fabric8.kubernetes.api.model.SecretBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
-import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
-import io.quarkus.elytron.security.common.BcryptUtil;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.kubernetes.client.WithKubernetesTestServer;
 import io.restassured.http.ContentType;
@@ -31,13 +29,7 @@ class AuthResourceTest {
     @BeforeEach
     void comptes() throws Exception {
         accounts.ensureSessionKey();
-        client.secrets().inNamespace("polycloud").resource(new SecretBuilder()
-                .withNewMetadata().withName("account-alice").withNamespace("polycloud")
-                .addToLabels(Map.of(Accounts.LABEL_ACCOUNT, "alice", Accounts.LABEL_ROLE, "user"))
-                .endMetadata()
-                .addToData("passwordHash", java.util.Base64.getEncoder().encodeToString(
-                        BcryptUtil.bcryptHash("correct-horse").getBytes()))
-                .build()).createOr(NonDeletingOperation::update);
+        TestAccounts.put(client, "alice", "user", "correct-horse");
     }
 
     @Test

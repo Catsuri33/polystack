@@ -56,6 +56,11 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-security</artifactId>
         </dependency>
+        <!-- Demande de certificat (PKCS#10) pour le kubeconfig des utilisateurs. -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+        </dependency>
         <!-- Signature des jetons de session (RS256) ; jose4j les vérifie. -->
         <dependency>
             <groupId>io.quarkus</groupId>
