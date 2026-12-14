@@ -43,6 +43,7 @@ metadata:
     polycloud.io/image: "true"
   annotations:
     polycloud.io/display-name: "Debian 13 (Trixie)"
+    polycloud.io/ssh-user: debian
 spec:
   source:
     pvc:
@@ -81,6 +82,7 @@ metadata:
     polycloud.io/image: "true"
   annotations:
     polycloud.io/display-name: "Ubuntu 24.04 LTS"
+    polycloud.io/ssh-user: ubuntu
 spec:
   source:
     pvc:
