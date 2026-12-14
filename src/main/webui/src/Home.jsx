@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import Account from './Account.jsx'
 import AdminUsers from './AdminUsers.jsx'
+import Vms from './Vms.jsx'
 
-// Pages disponibles selon le rôle. Les VM arrivent à l'étape suivante.
+// Pages disponibles selon le rôle.
 const PAGES = {
   admin: [{ id: 'users', label: 'Utilisateurs', render: () => <AdminUsers /> }],
-  user: [{ id: 'account', label: 'Mon compte', render: (user) => <Account user={user} /> }],
+  user: [
+    { id: 'vms', label: 'Machines virtuelles', render: (user) => <Vms user={user} /> },
+    { id: 'account', label: 'Mon compte', render: (user) => <Account user={user} /> },
+  ],
 }
 
 export default function Home({ user }) {

@@ -52,3 +52,13 @@ td.actions button { padding: 0.35rem 0.7rem; }
 .row label { flex: 1; min-width: 200px; }
 .quota-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
 pre { background: #f4f4f8; padding: 0.75rem; border-radius: 4px; overflow-x: auto; }
+textarea, select { padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+textarea { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.badge { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: #eee; }
+.badge.ok { background: #d8f2e0; color: #1b7f3b; }
+.badge.off { background: #eee; color: #555; }
+.badge.busy { background: #e8e6f3; color: #3b2a8f; }
+.badge.err { background: #fbe0e4; color: #b00020; }
+.live { font-size: 0.75rem; font-weight: normal; color: #999; margin-left: 0.5rem; }
+.live.on { color: #1b7f3b; }
+.small { font-size: 0.8rem; }
