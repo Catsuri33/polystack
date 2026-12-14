@@ -1,15 +1,16 @@
 package fr.polycloud.api;
 
+import fr.polycloud.bootstrap.BootstrapState;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-/**
- * État de PolyCloud, lu par la console au chargement.
- * Le Bootstrap (étape 2) y ajoutera l'avancement de l'installation.
- */
+import java.util.List;
+
+/** État de PolyCloud, lu par la console : version et avancement de l'installation. */
 @Path("/api/status")
 @Produces(MediaType.APPLICATION_JSON)
 public class StatusResource {
@@ -17,10 +18,13 @@ public class StatusResource {
     @ConfigProperty(name = "quarkus.application.version")
     String version;
 
-    public record Status(String name, String version) {}
+    @Inject
+    BootstrapState bootstrap;
+
+    public record Status(String name, String version, boolean ready, List<BootstrapState.Step> steps) {}
 
     @GET
     public Status status() {
-        return new Status("PolyCloud", version);
+        return new Status("PolyCloud", version, bootstrap.isReady(), bootstrap.steps());
     }
 }
