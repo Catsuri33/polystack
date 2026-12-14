@@ -218,18 +218,27 @@ In dev, the Bootstrap is disabled (`-Dpolystack.bootstrap.enabled=true` enables 
 | `src/main/webui/` | React console |
 | `deploy/install.yaml` | the only thing you apply |
 
-## Publishing the image
+## CI/CD and releases
 
-The image is built and pushed by Jib to `ghcr.io/catsuri33/polystack` (tags: pom version and
-`latest`). You need a GitHub token with the `write:packages` scope:
+GitHub Actions (`.github/workflows/ci.yml`) builds and tests every pull request and push. Images
+are built and pushed by Jib (no Docker) with the workflow's own `GITHUB_TOKEN`: no personal token.
 
-```sh
-./mvnw package -DskipTests \
-  -Dquarkus.container-image.push=true \
-  -Dquarkus.container-image.username=Catsuri33 \
-  -Dquarkus.container-image.password="$GHCR_TOKEN"
-```
+| Event | Image pushed to `ghcr.io/catsuri33/polystack` |
+|---|---|
+| Pull request | none (tests and build only) |
+| Push to `main` | `sha-<commit>` and `latest` |
+| Tag `vX.Y.Z` | `X.Y.Z`, the tag `deploy/install.yaml` deploys |
 
-On the first push, make the package public (GitHub → Packages → polystack → Package settings) so
-the cluster can pull it without a secret. For every new version, update `<version>` in `pom.xml`
-**and** the image tag in `deploy/install.yaml`.
+To release a version:
+
+1. Set the same version in `pom.xml` (`<version>`) and `deploy/install.yaml` (image tag).
+2. Commit, push, then tag:
+   ```sh
+   git tag vX.Y.Z && git push origin vX.Y.Z
+   ```
+   The workflow refuses the release if the tag, `pom.xml` and `install.yaml` disagree.
+3. Once the workflow is green, re-run the install line: the cluster rolls out the new version.
+
+The package must be public (Package settings → Change visibility) so the cluster can pull it
+without a secret, and the repository must have write access to it (Package settings →
+Manage Actions access → `polystack`: Write).

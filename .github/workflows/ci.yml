@@ -1,0 +1,103 @@
+# CI/CD for PolyStack.
+#
+# - Pull request: tests and build only.
+# - Push to main: tests, then image ghcr.io/<owner>/polystack:sha-<commit> and :latest.
+# - Tag vX.Y.Z:   checks that pom.xml and deploy/install.yaml both say X.Y.Z, then tests
+#                 and image ghcr.io/<owner>/polystack:X.Y.Z (the one install.yaml deploys).
+#
+# The image is built and pushed by Jib (no Docker) with the workflow's own GITHUB_TOKEN:
+# no personal token to create or renew.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Quinoa builds the React console with the node found on the PATH.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/main/webui/package-lock.json
+
+      - name: Choose image tags
+        id: tags
+        run: |
+          version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          case "$GITHUB_REF" in
+            refs/tags/v*)
+              tag="${GITHUB_REF_NAME#v}"
+              if [ "$tag" != "$version" ]; then
+                echo "::error file=pom.xml::Git tag v$tag does not match the pom.xml version $version"
+                exit 1
+              fi
+              if ! grep -q "image: ghcr.io/.*/polystack:$tag$" deploy/install.yaml; then
+                echo "::error file=deploy/install.yaml::deploy/install.yaml does not deploy image tag $tag"
+                exit 1
+              fi
+              echo "push=true" >> "$GITHUB_OUTPUT"
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+              echo "extra=" >> "$GITHUB_OUTPUT"
+              ;;
+            refs/heads/main)
+              echo "push=${{ github.event_name == 'push' }}" >> "$GITHUB_OUTPUT"
+              echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+              echo "extra=latest" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "push=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - name: Test and build
+        if: steps.tags.outputs.push != 'true'
+        run: ./mvnw -B package
+
+      - name: Test, build and push the image
+        if: steps.tags.outputs.push == 'true'
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ steps.tags.outputs.tag }}
+          EXTRA_TAGS: ${{ steps.tags.outputs.extra }}
+        run: |
+          ./mvnw -B package \
+            -Dquarkus.container-image.push=true \
+            -Dquarkus.container-image.group="${OWNER,,}" \
+            -Dquarkus.container-image.tag="$TAG" \
+            -Dquarkus.container-image.additional-tags="$EXTRA_TAGS" \
+            -Dquarkus.container-image.username="$REGISTRY_USER" \
+            -Dquarkus.container-image.password="$REGISTRY_PASSWORD"
+          echo "Pushed ghcr.io/${OWNER,,}/polystack:$TAG ${EXTRA_TAGS:+and :$EXTRA_TAGS}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
