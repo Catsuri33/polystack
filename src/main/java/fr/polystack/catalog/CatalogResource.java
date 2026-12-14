@@ -14,7 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
 
-/** Catalogue lu au nom de l'utilisateur : il n'en voit que ce que RBAC lui permet de lire. */
+/** Catalogue read on behalf of the user: they only see what RBAC lets them read. */
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 @Authenticated

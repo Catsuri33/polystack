@@ -7,7 +7,7 @@ import jakarta.ws.rs.ext.Provider;
 
 import java.util.Map;
 
-/** Tant que l'installation n'est pas finie, l'API répond 503 avec un message clair. */
+/** Until the installation is finished, the API answers 503 with a clear message. */
 @Provider
 public class NotReadyMapper implements ExceptionMapper<SessionTokens.NotReadyException> {
 

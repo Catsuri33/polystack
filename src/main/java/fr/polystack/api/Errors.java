@@ -6,7 +6,7 @@ import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
 
-/** Erreurs de l'API au format { "message": "..." }, affiché tel quel par la console. */
+/** API errors as { "message": "..." }, shown as is by the console. */
 public final class Errors {
 
     private Errors() {

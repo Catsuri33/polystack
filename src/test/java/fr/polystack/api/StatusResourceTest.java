@@ -10,7 +10,7 @@ import static org.hamcrest.Matchers.is;
 class StatusResourceTest {
 
     @Test
-    void statusRepondAvecLeNom() {
+    void statusReturnsTheName() {
         given().when().get("/api/status")
                 .then().statusCode(200)
                 .body("name", is("PolyStack"));

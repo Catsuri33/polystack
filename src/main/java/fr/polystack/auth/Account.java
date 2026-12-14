@@ -1,6 +1,6 @@
 package fr.polystack.auth;
 
-/** Un compte PolyStack : identifiant et rôle (admin ou user). */
+/** A PolyStack account: username and role (admin or user). */
 public record Account(String username, String role) {
 
     public static final String ROLE_ADMIN = "admin";

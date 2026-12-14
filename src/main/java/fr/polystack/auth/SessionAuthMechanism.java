@@ -17,8 +17,8 @@ import jakarta.inject.Inject;
 import java.util.Set;
 
 /**
- * Authentifie chaque requête par le cookie de session. Sans cookie, ou avec un cookie
- * invalide, la requête est anonyme : les endpoints protégés répondent 401.
+ * Authenticates every request with the session cookie. Without a cookie, or with an invalid
+ * one, the request is anonymous: protected endpoints answer 401.
  */
 @ApplicationScoped
 public class SessionAuthMechanism implements HttpAuthenticationMechanism {
@@ -32,7 +32,7 @@ public class SessionAuthMechanism implements HttpAuthenticationMechanism {
         if (cookie == null || cookie.getValue().isBlank()) {
             return Uni.createFrom().nullItem();
         }
-        // La première vérification lit la clé dans Kubernetes : hors du thread d'I/O.
+        // The first verification reads the key from Kubernetes: off the I/O thread.
         return Uni.createFrom().item(() -> {
                     try {
                         return tokens.verify(cookie.getValue()).map(SessionAuthMechanism::identity).orElse(null);

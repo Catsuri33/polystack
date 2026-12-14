@@ -27,9 +27,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Jetons de session signés (JWT RS256). La paire de clés vit dans le Secret
- * polystack-session-key, partagé par tous les réplicas : une session ouverte sur un pod
- * est valide sur les autres, et survit au redémarrage de l'API.
+ * Signed session tokens (JWT RS256). The key pair lives in the polystack-session-key
+ * Secret, shared by all replicas: a session opened on one pod is valid on the others
+ * and survives API restarts.
  */
 @ApplicationScoped
 public class SessionTokens {
@@ -44,7 +44,7 @@ public class SessionTokens {
     @ConfigProperty(name = "polystack.namespace")
     String namespace;
 
-    /** Clés lues une fois : elles ne changent jamais (créées seulement si absentes). */
+    /** Keys are read once: they never change (created only if absent). */
     private volatile PrivateKey privateKey;
     private volatile PublicKey publicKey;
 
@@ -57,7 +57,7 @@ public class SessionTokens {
                 .jws().sign(privateKey);
     }
 
-    /** @return le compte porté par le jeton, ou vide si le jeton est invalide ou expiré. */
+    /** @return the account carried by the token, or empty if the token is invalid or expired. */
     public Optional<Account> verify(String token) {
         loadKeys();
         try {
@@ -87,14 +87,14 @@ public class SessionTokens {
             }
             Secret secret = client.secrets().inNamespace(namespace).withName(Accounts.SESSION_KEY_SECRET).get();
             if (secret == null) {
-                throw new NotReadyException("Clé de session absente : l'installation n'est pas terminée.");
+                throw new NotReadyException("Session key missing: the installation is not finished.");
             }
             try {
                 KeyFactory rsa = KeyFactory.getInstance("RSA");
                 privateKey = rsa.generatePrivate(new PKCS8EncodedKeySpec(der(secret, "private.pem")));
                 publicKey = rsa.generatePublic(new X509EncodedKeySpec(der(secret, "public.pem")));
             } catch (GeneralSecurityException e) {
-                throw new IllegalStateException("Clé de session illisible", e);
+                throw new IllegalStateException("Unreadable session key", e);
             }
         }
     }
@@ -105,7 +105,7 @@ public class SessionTokens {
         return Base64.getDecoder().decode(body);
     }
 
-    /** L'installation n'est pas finie : l'API répond 503. */
+    /** The installation is not finished: the API answers 503. */
     public static class NotReadyException extends RuntimeException {
         public NotReadyException(String message) {
             super(message);

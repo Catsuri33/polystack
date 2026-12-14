@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Gestion des comptes utilisateurs par l'administrateur. */
+/** User account management by the administrator. */
 @Path("/api/admin/users")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -44,7 +44,7 @@ public class UserResource {
 
     public record NewUser(String username, String password, Quota quota) {}
 
-    /** Un utilisateur, son quota et sa consommation, relus dans Kubernetes. */
+    /** A user, their quota and usage, read from Kubernetes. */
     public record UserView(String username, String namespace, Quota quota, Map<String, String> used) {}
 
     @GET
@@ -55,10 +55,10 @@ public class UserResource {
     @POST
     public Response create(NewUser body) {
         if (body == null || body.username() == null || !AccountStore.USERNAME.matcher(body.username()).matches()) {
-            throw Errors.badRequest("Identifiant invalide : lettres minuscules, chiffres et tirets, 30 caractères au plus.");
+            throw Errors.badRequest("Invalid username: lowercase letters, digits and hyphens, 30 characters at most.");
         }
         if (body.password() == null || body.password().length() < 8) {
-            throw Errors.badRequest("Le mot de passe doit faire au moins 8 caractères.");
+            throw Errors.badRequest("The password must be at least 8 characters long.");
         }
         Quota quota = body.quota() != null ? body.quota() : Quota.defaults();
         String invalid = quota.validate();
@@ -66,12 +66,12 @@ public class UserResource {
             throw Errors.badRequest(invalid);
         }
         if (accounts.find(body.username()).isPresent()) {
-            throw Errors.conflict("Le compte « " + body.username() + " » existe déjà.");
+            throw Errors.conflict("Account \"" + body.username() + "\" already exists.");
         }
-        // L'espace d'abord (idempotent), le compte ensuite : un échec au milieu se rejoue sans conflit.
+        // Space first (idempotent), account next: a failure in between can be replayed without conflict.
         provisioner.provision(body.username(), quota);
         if (!accounts.create(body.username(), body.password())) {
-            throw Errors.conflict("Le compte « " + body.username() + " » existe déjà.");
+            throw Errors.conflict("Account \"" + body.username() + "\" already exists.");
         }
         return Response.status(Response.Status.CREATED).entity(view(body.username())).build();
     }
@@ -80,7 +80,7 @@ public class UserResource {
     @Path("/{username}/quota")
     public UserView updateQuota(@PathParam("username") String username, Quota quota) {
         requireUser(username);
-        String invalid = quota == null ? "Quota manquant." : quota.validate();
+        String invalid = quota == null ? "Missing quota." : quota.validate();
         if (invalid != null) {
             throw Errors.badRequest(invalid);
         }
@@ -100,7 +100,7 @@ public class UserResource {
     private void requireUser(String username) {
         accounts.find(username)
                 .filter(a -> !a.isAdmin())
-                .orElseThrow(() -> Errors.notFound("Utilisateur « " + username + " » introuvable."));
+                .orElseThrow(() -> Errors.notFound("User \"" + username + "\" not found."));
     }
 
     private UserView view(String username) {

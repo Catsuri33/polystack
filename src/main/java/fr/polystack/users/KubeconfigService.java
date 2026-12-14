@@ -32,11 +32,11 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Fabrique le kubeconfig d'un utilisateur : un certificat client signé par le cluster
- * (API CertificateSigningRequest), au nom polystack:&lt;nom&gt; du groupe polystack:users.
- * C'est l'identité qu'utilise la console en impersonation : mêmes droits RBAC.
+ * Builds a user's kubeconfig: a client certificate signed by the cluster
+ * (CertificateSigningRequest API), for polystack:&lt;name&gt; in the polystack:users group.
+ * It is the identity the console impersonates: same RBAC permissions.
  *
- * <p>La clé privée est générée ici et n'est jamais stockée : elle n'existe que dans le fichier téléchargé.
+ * <p>The private key is generated here and never stored: it only exists in the downloaded file.
  */
 @ApplicationScoped
 public class KubeconfigService {
@@ -50,7 +50,7 @@ public class KubeconfigService {
     @ConfigProperty(name = "polystack.namespace")
     String namespace;
 
-    /** URL de l'apiserver vue de l'extérieur. Par défaut : IP du premier nœud control-plane, port 6443. */
+    /** apiserver URL as seen from outside. Default: IP of the first control-plane node, port 6443. */
     @ConfigProperty(name = "polystack.kubeconfig.server")
     Optional<String> server;
 
@@ -72,13 +72,13 @@ public class KubeconfigService {
         try {
             resource.approve(new CertificateSigningRequestConditionBuilder()
                     .withType("Approved").withStatus("True")
-                    .withReason("PolyStackApproved").withMessage("Kubeconfig téléchargé depuis la console PolyStack")
+                    .withReason("PolyStackApproved").withMessage("Kubeconfig downloaded from the PolyStack console")
                     .build());
             CertificateSigningRequest signed = resource.waitUntilCondition(
                     c -> c != null && c.getStatus() != null && c.getStatus().getCertificate() != null
                             && !c.getStatus().getCertificate().isEmpty(),
                     30, TimeUnit.SECONDS);
-            // status.certificate est déjà le PEM encodé en base64, comme l'attend un kubeconfig.
+            // status.certificate is already the base64-encoded PEM, as a kubeconfig expects.
             return render(username, signed.getStatus().getCertificate(), base64(pem("PRIVATE KEY", keys.getPrivate().getEncoded())));
         } finally {
             resource.delete();
@@ -138,11 +138,11 @@ public class KubeconfigService {
                 """.formatted(serverUrl(), clusterCa(), user, certificateData, keyData, user, ns);
     }
 
-    /** CA du cluster, publiée par Kubernetes dans chaque namespace. */
+    /** Cluster CA, published by Kubernetes in every namespace. */
     private String clusterCa() {
         ConfigMap ca = client.configMaps().inNamespace(namespace).withName("kube-root-ca.crt").get();
         if (ca == null || ca.getData() == null || !ca.getData().containsKey("ca.crt")) {
-            throw new IllegalStateException("ConfigMap kube-root-ca.crt introuvable");
+            throw new IllegalStateException("ConfigMap kube-root-ca.crt not found");
         }
         return base64(ca.getData().get("ca.crt").getBytes(StandardCharsets.UTF_8));
     }
@@ -155,7 +155,7 @@ public class KubeconfigService {
                 .map(NodeAddress::getAddress)
                 .findFirst()
                 .map(ip -> "https://" + (ip.contains(":") ? "[" + ip + "]" : ip) + ":6443")
-                .orElseThrow(() -> new IllegalStateException("Aucun nœud control-plane trouvé")));
+                .orElseThrow(() -> new IllegalStateException("No control-plane node found")));
     }
 
     static byte[] pem(String type, byte[] der) {

@@ -22,11 +22,11 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Installe au démarrage tout ce dont PolyStack a besoin, sur un cluster nu.
+ * Installs everything PolyStack needs at startup, on a bare cluster.
  *
- * <p>Chaque étape est idempotente (server-side apply, ou création seulement si absent) :
- * relancer l'installation, redémarrer le pod ou lancer plusieurs réplicas ne casse ni ne duplique rien.
- * En cas d'erreur, tout est rejoué après une pause, jusqu'à réussir.
+ * <p>Every step is idempotent (server-side apply, or create only if absent):
+ * re-running the install, restarting the pod or running several replicas breaks and duplicates nothing.
+ * On error, everything is replayed after a pause until it succeeds.
  */
 @ApplicationScoped
 public class Bootstrap {
@@ -57,32 +57,32 @@ public class Bootstrap {
 
     private List<Task> tasks() {
         return List.of(
-                new Task("storage", "Stockage (local-path)",
+                new Task("storage", "Storage (local-path)",
                         () -> apply("01-local-path-storage.yaml")),
-                new Task("kubevirt-operator", "Opérateur KubeVirt", () -> {
+                new Task("kubevirt-operator", "KubeVirt operator", () -> {
                     apply("02-kubevirt-operator.yaml");
                     waitCrd("kubevirts.kubevirt.io");
                 }),
                 new Task("kubevirt", "KubeVirt", () -> apply("03-kubevirt-cr.yaml")),
-                new Task("cdi-operator", "Opérateur CDI (import d'images)", () -> {
+                new Task("cdi-operator", "CDI operator (image import)", () -> {
                     apply("04-cdi-operator.yaml");
                     waitCrd("cdis.cdi.kubevirt.io");
                 }),
                 new Task("cdi", "CDI", () -> apply("05-cdi-cr.yaml")),
-                new Task("kubevirt-ready", "Attente de KubeVirt",
+                new Task("kubevirt-ready", "Waiting for KubeVirt",
                         () -> waitDeployed("kubevirt.io/v1", "KubeVirt", "kubevirt", "kubevirt")),
-                new Task("cdi-ready", "Attente de CDI",
+                new Task("cdi-ready", "Waiting for CDI",
                         () -> waitDeployed("cdi.kubevirt.io/v1beta1", "CDI", null, "cdi")),
-                new Task("catalogue", "Images, gabarits et rôles", () -> apply("10-catalogue.yaml")),
-                new Task("session-key", "Clé de signature des sessions", accounts::ensureSessionKey),
-                new Task("admin", "Compte administrateur", accounts::ensureAdmin));
+                new Task("catalogue", "Images, flavors and roles", () -> apply("10-catalogue.yaml")),
+                new Task("session-key", "Session signing key", accounts::ensureSessionKey),
+                new Task("admin", "Administrator account", accounts::ensureAdmin));
     }
 
     void onStart(@Observes StartupEvent ev) {
         List<Task> tasks = tasks();
         state.declare(tasks.stream().map(t -> new Step(t.id(), t.label(), Phase.PENDING, null)).toList());
         if (!enabled) {
-            Log.info("Bootstrap désactivé (polystack.bootstrap.enabled=false)");
+            Log.info("Bootstrap disabled (polystack.bootstrap.enabled=false)");
             state.disable();
             return;
         }
@@ -100,7 +100,7 @@ public class Bootstrap {
         while (!stopping) {
             if (runOnce(tasks)) {
                 state.markReady();
-                Log.info("PolyStack est installé et prêt.");
+                Log.info("PolyStack is installed and ready.");
                 return;
             }
             try {
@@ -117,13 +117,13 @@ public class Bootstrap {
                 return false;
             }
             state.update(task.id(), Phase.RUNNING, null);
-            Log.infof("Bootstrap : %s…", task.label());
+            Log.infof("Bootstrap: %s...", task.label());
             try {
                 task.action().run();
                 state.update(task.id(), Phase.DONE, null);
             } catch (Exception e) {
                 String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                Log.warnf(e, "Bootstrap : échec de « %s », nouvel essai dans %ds", task.label(), RETRY_DELAY.toSeconds());
+                Log.warnf(e, "Bootstrap: \"%s\" failed, retrying in %ds", task.label(), RETRY_DELAY.toSeconds());
                 state.update(task.id(), Phase.FAILED, message);
                 return false;
             }
@@ -131,7 +131,7 @@ public class Bootstrap {
         return true;
     }
 
-    /** Applique un fichier de bootstrap/ ressource par ressource, en server-side apply. */
+    /** Applies a bootstrap/ file resource by resource, with server-side apply. */
     private void apply(String file) {
         for (HasMetadata item : load(client, file)) {
             if (item instanceof GenericKubernetesResource r && "DataVolume".equals(r.getKind())) {
@@ -143,9 +143,9 @@ public class Bootstrap {
     }
 
     /**
-     * Un DataVolume d'image n'est créé que si ni lui ni son PVC n'existent :
-     * le spec d'un DataVolume est immuable, et CDI peut le supprimer une fois l'import fini.
-     * Le réappliquer relancerait un import.
+     * An image DataVolume is only created when neither it nor its PVC exists:
+     * a DataVolume spec is immutable, and CDI may delete it once the import is done.
+     * Re-applying it would start a new import.
      */
     private void createDataVolumeIfAbsent(GenericKubernetesResource dv) {
         String ns = dv.getMetadata().getNamespace();
@@ -161,7 +161,7 @@ public class Bootstrap {
     static List<HasMetadata> load(KubernetesClient client, String file) {
         try (InputStream in = Bootstrap.class.getResourceAsStream("/bootstrap/" + file)) {
             if (in == null) {
-                throw new IllegalStateException("Manifeste introuvable : bootstrap/" + file);
+                throw new IllegalStateException("Manifest not found: bootstrap/" + file);
             }
             return client.load(in).items();
         } catch (IOException e) {
@@ -180,7 +180,7 @@ public class Bootstrap {
                 .anyMatch(c -> "Established".equals(c.getType()) && "True".equals(c.getStatus()));
     }
 
-    /** Attend que l'opérateur ait fini de déployer son composant (status.phase = Deployed). */
+    /** Waits until the operator has deployed its component (status.phase = Deployed). */
     private void waitDeployed(String apiVersion, String kind, String namespace, String name) {
         var resources = client.genericKubernetesResources(apiVersion, kind);
         var resource = namespace == null ? resources.withName(name) : resources.inNamespace(namespace).withName(name);

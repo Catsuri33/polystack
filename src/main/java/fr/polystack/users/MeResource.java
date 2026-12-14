@@ -17,7 +17,7 @@ import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
 
-/** L'espace de l'utilisateur connecté. Tout est lu en son nom (impersonation). */
+/** The signed-in user's space. Everything is read on their behalf (impersonation). */
 @Path("/api/me")
 @RolesAllowed(Account.ROLE_USER)
 @Blocking
@@ -43,11 +43,11 @@ public class MeResource {
     public QuotaView quota() {
         String username = identity.getPrincipal().getName();
         ResourceQuota rq = provisioner.quota(clients.asUser(username), username)
-                .orElseThrow(() -> Errors.notFound("Aucun quota pour ce compte."));
+                .orElseThrow(() -> Errors.notFound("No quota for this account."));
         return new QuotaView(Identity.namespace(username), Quota.fromHard(rq.getSpec().getHard()), UserResource.used(rq));
     }
 
-    /** Fichier de connexion à son nom, pour utiliser kubectl avec les mêmes droits que la console. */
+    /** Connection file in the user's name, to use kubectl with the same permissions as the console. */
     @GET
     @Path("/kubeconfig")
     @Produces("application/yaml")

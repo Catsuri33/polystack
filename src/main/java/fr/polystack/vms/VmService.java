@@ -22,15 +22,15 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Machines virtuelles d'un utilisateur. Toutes les opérations passent par le client
- * impersoné fourni par l'appelant : Kubernetes applique les droits et le quota.
+ * A user's virtual machines. Every operation goes through the impersonated client
+ * given by the caller: Kubernetes enforces permissions and quota.
  */
 @ApplicationScoped
 public class VmService {
 
-    /** Le nom sert aussi au disque (&lt;nom&gt;-root) : format DNS, court. */
+    /** The name is also used for the disk (&lt;name&gt;-root): short DNS label format. */
     static final Pattern NAME = Pattern.compile("[a-z]([a-z0-9-]{0,38}[a-z0-9])?");
-    /** Une seule ligne : type de clé, clé en base64, commentaire facultatif. */
+    /** A single line: key type, base64 key, optional comment. */
     static final Pattern SSH_KEY = Pattern.compile(
             "(ssh-(rsa|ed25519)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\\.com) [A-Za-z0-9+/]+={0,3}( [^\\r\\n]*)?");
 
@@ -43,10 +43,10 @@ public class VmService {
     public record NewVm(String name, String image, String flavor, String sshKey) {}
 
     /**
-     * Une VM telle que la console l'affiche.
+     * A VM as the console shows it.
      *
-     * @param status  état KubeVirt (Provisioning, Starting, Running, Stopped…)
-     * @param message cause d'un échec (quota, image…), sinon null
+     * @param status  KubeVirt status (Provisioning, Starting, Running, Stopped...)
+     * @param message cause of a failure (quota, image...), otherwise null
      */
     public record VmView(String name, String image, String flavor, String status, boolean running,
                          String ip, String node, String message, String createdAt) {}
@@ -63,23 +63,23 @@ public class VmService {
 
     public VmView create(KubernetesClient as, String username, NewVm body) {
         if (body == null || body.name() == null || !NAME.matcher(body.name()).matches()) {
-            throw Errors.badRequest("Nom invalide : lettres minuscules, chiffres et tirets, 40 caractères au plus.");
+            throw Errors.badRequest("Invalid name: lowercase letters, digits and hyphens, 40 characters at most.");
         }
         if (body.sshKey() == null || !SSH_KEY.matcher(body.sshKey().strip()).matches()) {
-            throw Errors.badRequest("Clé SSH invalide : collez une clé publique sur une ligne (ex. « ssh-ed25519 AAAA… vous@machine »).");
+            throw Errors.badRequest("Invalid SSH key: paste a public key on one line (e.g. \"ssh-ed25519 AAAA... you@machine\").");
         }
         Catalog.Image image = catalog.image(as, body.image() == null ? "" : body.image())
-                .orElseThrow(() -> Errors.badRequest("Image inconnue : " + body.image()));
+                .orElseThrow(() -> Errors.badRequest("Unknown image: " + body.image()));
         if (!image.ready()) {
-            throw Errors.conflict("L'image « " + image.displayName() + " » est encore en cours d'import. Réessayez dans quelques minutes.");
+            throw Errors.conflict("Image \"" + image.displayName() + "\" is still being imported. Try again in a few minutes.");
         }
         Catalog.Flavor flavor = catalog.flavor(as, body.flavor() == null ? "" : body.flavor())
-                .orElseThrow(() -> Errors.badRequest("Gabarit inconnu : " + body.flavor()));
+                .orElseThrow(() -> Errors.badRequest("Unknown flavor: " + body.flavor()));
 
         String ns = Identity.namespace(username);
         var vms = KubeVirt.of(as, KubeVirt.VM).inNamespace(ns);
         if (vms.withName(body.name()).get() != null) {
-            throw Errors.conflict("Une VM « " + body.name() + " » existe déjà.");
+            throw Errors.conflict("A VM named \"" + body.name() + "\" already exists.");
         }
         String overQuota = QuotaCheck.check(provisioner.quota(as, username).orElse(null), vms.list().getItems().size(), flavor);
         if (overQuota != null) {
@@ -98,17 +98,17 @@ public class VmService {
         setRunStrategy(as, username, name, "Halted");
     }
 
-    /** Redémarrer : supprimer l'instance ; la VM (runStrategy Always) en recrée une aussitôt. */
+    /** Restart: delete the instance; the VM (runStrategy Always) recreates one right away. */
     public void restart(KubernetesClient as, String username, String name) {
         require(as, username, name);
         var vmi = KubeVirt.of(as, KubeVirt.VMI).inNamespace(Identity.namespace(username)).withName(name);
         if (vmi.get() == null) {
-            throw Errors.conflict("La VM « " + name + " » est arrêtée : démarrez-la plutôt.");
+            throw Errors.conflict("VM \"" + name + "\" is stopped: start it instead.");
         }
         vmi.delete();
     }
 
-    /** Le disque (DataVolume de la VM) est supprimé avec elle. */
+    /** The disk (the VM's DataVolume) is deleted with it. */
     public void delete(KubernetesClient as, String username, String name) {
         require(as, username, name);
         KubeVirt.of(as, KubeVirt.VM).inNamespace(Identity.namespace(username)).withName(name).delete();
@@ -123,7 +123,7 @@ public class VmService {
     private GenericKubernetesResource require(KubernetesClient as, String username, String name) {
         GenericKubernetesResource vm = KubeVirt.of(as, KubeVirt.VM).inNamespace(Identity.namespace(username)).withName(name).get();
         if (vm == null) {
-            throw Errors.notFound("VM « " + name + " » introuvable.");
+            throw Errors.notFound("VM \"" + name + "\" not found.");
         }
         return vm;
     }

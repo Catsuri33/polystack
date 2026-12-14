@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Lecture des status.conditions d'une ressource générique. */
+/** Reads the status.conditions of a generic resource. */
 public final class Conditions {
 
     private Conditions() {

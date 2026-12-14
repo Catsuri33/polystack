@@ -44,11 +44,11 @@ nb-configuration.xml
 # TLS Certificates
 .certs/
 
-# Console React (Quinoa)
+# React console (Quinoa)
 src/main/webui/node_modules/
 src/main/webui/dist/
 
-# Ne jamais versionner d'accès au cluster
+# Never commit cluster credentials
 kubeconfig
 talosconfig
 *.kubeconfig

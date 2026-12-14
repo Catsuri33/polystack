@@ -6,15 +6,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Quota d'un utilisateur, fixé par l'administrateur. Il devient un ResourceQuota :
- * c'est Kubernetes qui l'applique.
+ * A user's quota, set by the administrator. It becomes a ResourceQuota:
+ * Kubernetes enforces it.
  *
- * @param vms     nombre de machines virtuelles
- * @param pods    nombre de pods (une VM en consomme un, plus un le temps de copier son disque)
- * @param cpu     processeur demandé, ex. "4" ou "500m"
- * @param memory  mémoire demandée, ex. "4Gi"
- * @param storage stockage des volumes, ex. "20Gi"
- * @param gpus    nombre de GPU (0 : aucun)
+ * @param vms     number of virtual machines
+ * @param pods    number of pods (a VM uses one, plus one while its disk is copied)
+ * @param cpu     requested CPU, e.g. "4" or "500m"
+ * @param memory  requested memory, e.g. "4Gi"
+ * @param storage volume storage, e.g. "20Gi"
+ * @param gpus    number of GPUs (0: none)
  */
 public record Quota(int vms, int pods, String cpu, String memory, String storage, int gpus) {
 
@@ -29,18 +29,18 @@ public record Quota(int vms, int pods, String cpu, String memory, String storage
         return new Quota(2, 10, "4", "4Gi", "20Gi", 0);
     }
 
-    /** @return un message d'erreur lisible, ou null si le quota est valide. */
+    /** @return a readable error message, or null if the quota is valid. */
     public String validate() {
         if (vms < 0 || pods < 0 || gpus < 0) {
-            return "Les nombres de VM, de pods et de GPU doivent être positifs.";
+            return "The numbers of VMs, pods and GPUs must be positive.";
         }
-        for (var entry : Map.of("processeur", cpu, "mémoire", memory, "stockage", storage).entrySet()) {
+        for (var entry : Map.of("CPU", cpu, "memory", memory, "storage", storage).entrySet()) {
             try {
                 if (entry.getValue() == null || Quantity.parse(entry.getValue()).getNumericalAmount().signum() < 0) {
-                    return "Valeur de " + entry.getKey() + " invalide.";
+                    return "Invalid " + entry.getKey() + " value.";
                 }
             } catch (IllegalArgumentException e) {
-                return "Valeur de " + entry.getKey() + " invalide : « " + entry.getValue() + " » (ex. 4, 500m, 4Gi).";
+                return "Invalid " + entry.getKey() + " value: \"" + entry.getValue() + "\" (e.g. 4, 500m, 4Gi).";
             }
         }
         return null;

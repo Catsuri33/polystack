@@ -19,9 +19,9 @@ import java.util.Base64;
 import java.util.Map;
 
 /**
- * Données techniques de PolyStack, stockées dans des Secrets du namespace polystack :
- * comptes (hash bcrypt) et clé de signature des sessions.
- * Tout est créé seulement si absent : un conflit 409 veut dire qu'un autre réplica l'a déjà fait.
+ * PolyStack technical data, stored in Secrets of the polystack namespace:
+ * accounts (bcrypt hash) and the session signing key.
+ * Everything is created only if absent: a 409 conflict means another replica already did it.
  */
 @ApplicationScoped
 public class Accounts {
@@ -45,7 +45,7 @@ public class Accounts {
         return "account-" + username;
     }
 
-    /** Paire RSA qui signe et vérifie les jetons de session, partagée par tous les réplicas. */
+    /** RSA key pair that signs and verifies session tokens, shared by all replicas. */
     public void ensureSessionKey() throws NoSuchAlgorithmException {
         if (secret(SESSION_KEY_SECRET) != null) {
             return;
@@ -62,8 +62,8 @@ public class Accounts {
     }
 
     /**
-     * Crée le compte admin avec un mot de passe aléatoire, lisible une fois dans
-     * le Secret polystack-initial-admin (comme le fait Argo CD).
+     * Creates the admin account with a random password, readable in the
+     * polystack-initial-admin Secret (as Argo CD does).
      */
     public void ensureAdmin() {
         if (secret(accountSecretName(ADMIN)) != null) {
@@ -78,11 +78,11 @@ public class Accounts {
                 .endMetadata()
                 .addToData("passwordHash", b64(BcryptUtil.bcryptHash(password)))
                 .build());
-        Log.infof("Compte administrateur créé. Mot de passe : kubectl -n %s get secret %s -o jsonpath='{.data.password}' | base64 -d",
+        Log.infof("Administrator account created. Password: kubectl -n %s get secret %s -o jsonpath='{.data.password}' | base64 -d",
                 namespace, INITIAL_ADMIN_SECRET);
     }
 
-    /** Mot de passe initial : celui déjà enregistré, sinon un nouveau. */
+    /** Initial password: the one already stored, otherwise a new one. */
     private String initialAdminPassword() {
         Secret existing = secret(INITIAL_ADMIN_SECRET);
         if (existing == null) {
@@ -106,7 +106,7 @@ public class Accounts {
         return client.secrets().inNamespace(namespace).withName(name).get();
     }
 
-    /** @return true si le Secret a été créé, false s'il existait déjà. */
+    /** @return true if the Secret was created, false if it already existed. */
     private boolean createIfAbsent(Secret secret) {
         try {
             client.secrets().inNamespace(namespace).resource(secret).create();

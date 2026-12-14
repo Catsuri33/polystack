@@ -1,6 +1,6 @@
-# Catalogue PolyStack : images (Glance), gabarits (Nova) et rôles des utilisateurs.
-# Appliqué par le Bootstrap une fois KubeVirt et CDI déployés.
-# Les DataVolume ne sont créés que si leur PVC n'existe pas (pas de réimport).
+# PolyStack catalogue: images (Glance), flavors (Nova) and user roles.
+# Applied by the Bootstrap once KubeVirt and CDI are deployed.
+# DataVolumes are only created if their PVC does not exist (no re-import).
 ---
 apiVersion: v1
 kind: Namespace
@@ -18,7 +18,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: polystack
   annotations:
-    # local-path est en WaitForFirstConsumer : sans ça, l'import n'a jamais lieu.
+    # local-path uses WaitForFirstConsumer: without this, the import never happens.
     cdi.kubevirt.io/storage.bind.immediate.requested: "true"
     polystack.io/display-name: "Debian 13 (Trixie)"
 spec:
@@ -89,8 +89,8 @@ spec:
       name: ubuntu-24-04
       namespace: polystack-images
 ---
-# ---------- Gabarits (définis par l'admin, lecture seule pour les utilisateurs) ----------
-# Dimensionnés pour le nœud actuel (~7,6 Go allouables).
+# ---------- Flavors (defined by the admin, read-only for users) ----------
+# Sized for the current node (~7.6 GB allocatable).
 apiVersion: instancetype.kubevirt.io/v1beta1
 kind: VirtualMachineClusterInstancetype
 metadata:
@@ -130,9 +130,9 @@ spec:
   memory:
     guest: 4Gi
 ---
-# ---------- Droits des utilisateurs ----------
-# Lié par un RoleBinding dans le seul namespace pc-<user> : aucun droit ailleurs.
-# Aucun droit d'écriture sur ResourceQuota, LimitRange, Role, RoleBinding.
+# ---------- User permissions ----------
+# Bound by a RoleBinding in the pc-<user> namespace only: no permissions elsewhere.
+# No write access to ResourceQuota, LimitRange, Role, RoleBinding.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -174,7 +174,7 @@ rules:
     resources: [networkpolicies]
     verbs: [get, list, watch, create, update, patch, delete]
 ---
-# Lecture du catalogue de gabarits (ressources de niveau cluster).
+# Read access to the flavor catalogue (cluster-scoped resources).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -201,7 +201,7 @@ subjects:
     kind: Group
     name: polystack:users
 ---
-# Clonage des images : CDI vérifie que le demandeur peut lire la source.
+# Image cloning: CDI checks that the requester can read the source.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

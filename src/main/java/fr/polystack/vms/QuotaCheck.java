@@ -10,19 +10,19 @@ import java.math.RoundingMode;
 import java.util.Map;
 
 /**
- * Vérifie avant de créer une VM qu'elle tient dans le quota, pour donner un message clair.
- * Kubernetes reste l'arbitre : sans cette vérification, le refus tomberait plus tard,
- * à la création du pod de la VM, et ne serait visible que dans un événement.
+ * Checks that a VM fits in the quota before creating it, to give a clear message.
+ * Kubernetes remains the arbiter: without this check, the refusal would come later,
+ * when the VM's pod is created, and would only be visible in an event.
  */
 public final class QuotaCheck {
 
-    /** Surcoût mémoire d'un pod virt-launcher (QEMU, libvirt), estimé large. */
+    /** Memory overhead of a virt-launcher pod (QEMU, libvirt), generously estimated. */
     static final Quantity LAUNCHER_OVERHEAD = new Quantity("300Mi");
 
     private QuotaCheck() {
     }
 
-    /** @return un message d'erreur, ou null si la VM tient dans le quota. */
+    /** @return an error message, or null if the VM fits in the quota. */
     public static String check(ResourceQuota rq, int existingVms, Catalog.Flavor flavor) {
         if (rq == null || rq.getSpec() == null || rq.getSpec().getHard() == null) {
             return null;
@@ -32,20 +32,20 @@ public final class QuotaCheck {
 
         BigDecimal vmsUsed = max(amount(used.get(Quota.VMS)), BigDecimal.valueOf(existingVms));
         if (exceeds(vmsUsed, BigDecimal.ONE, hard.get(Quota.VMS))) {
-            return "Quota de VM atteint : %s sur %s. Supprimez une VM ou demandez un quota plus grand."
+            return "VM quota reached: %s of %s. Delete a VM or ask for a larger quota."
                     .formatted(vmsUsed.toPlainString(), hard.get(Quota.VMS));
         }
         if (exceeds(amount(used.get(Quota.PODS)), BigDecimal.ONE, hard.get(Quota.PODS))) {
-            return "Quota de pods atteint (%s sur %s) : une VM a besoin d'un pod.".formatted(used.get(Quota.PODS), hard.get(Quota.PODS));
+            return "Pod quota reached (%s of %s): a VM needs one pod.".formatted(used.get(Quota.PODS), hard.get(Quota.PODS));
         }
         BigDecimal memory = flavor.memoryQuantity().getNumericalAmount().add(LAUNCHER_OVERHEAD.getNumericalAmount());
         if (exceeds(amount(used.get(Quota.MEMORY)), memory, hard.get(Quota.MEMORY))) {
-            return "Quota mémoire insuffisant : le gabarit %s demande %s (+ %s pour faire tourner la VM), il reste %s."
+            return "Not enough memory quota: flavor %s requests %s (+ %s to run the VM), %s left."
                     .formatted(flavor.name(), flavor.memory(), LAUNCHER_OVERHEAD, remaining(hard.get(Quota.MEMORY), used.get(Quota.MEMORY)));
         }
         BigDecimal disk = new Quantity(VmSpecBuilder.DISK_SIZE).getNumericalAmount();
         if (exceeds(amount(used.get(Quota.STORAGE)), disk, hard.get(Quota.STORAGE))) {
-            return "Quota de stockage insuffisant : le disque d'une VM fait %s, il reste %s."
+            return "Not enough storage quota: a VM disk is %s, %s left."
                     .formatted(VmSpecBuilder.DISK_SIZE, remaining(hard.get(Quota.STORAGE), used.get(Quota.STORAGE)));
         }
         return null;
@@ -63,7 +63,7 @@ public final class QuotaCheck {
         return a.compareTo(b) >= 0 ? a : b;
     }
 
-    /** Reste disponible, en Mi ou Gi lisibles. */
+    /** What is left, in readable Mi or Gi. */
     static String remaining(Quantity hard, Quantity used) {
         BigDecimal left = amount(hard).subtract(amount(used)).max(BigDecimal.ZERO);
         BigDecimal gi = BigDecimal.valueOf(1L << 30);

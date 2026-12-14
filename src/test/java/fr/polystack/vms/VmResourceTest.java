@@ -55,7 +55,7 @@ class VmResourceTest {
         put(KubeVirt.DATA_SOURCE, KubeVirt.IMAGES_NAMESPACE, "debian-13", Map.of("polystack.io/image", "true"),
                 Map.of("polystack.io/display-name", "Debian 13", "polystack.io/ssh-user", "debian"), Map.of(),
                 Map.of("conditions", List.of(Map.of("type", "Ready", "status", "True"))));
-        put(KubeVirt.DATA_SOURCE, KubeVirt.IMAGES_NAMESPACE, "en-import", Map.of("polystack.io/image", "true"),
+        put(KubeVirt.DATA_SOURCE, KubeVirt.IMAGES_NAMESPACE, "importing", Map.of("polystack.io/image", "true"),
                 Map.of(), Map.of(), Map.of("conditions", List.of(Map.of("type", "Ready", "status", "False"))));
 
         KubeVirt.of(client, KubeVirt.VM).inNamespace("pc-alice").delete();
@@ -89,15 +89,15 @@ class VmResourceTest {
     @Test
     void catalogue() {
         given().spec(alice).get("/api/images").then().statusCode(200)
-                .body("name", hasItems("debian-13", "en-import"))
+                .body("name", hasItems("debian-13", "importing"))
                 .body("find { it.name == 'debian-13' }.sshUser", is("debian"))
-                .body("find { it.name == 'en-import' }.ready", is(false));
+                .body("find { it.name == 'importing' }.ready", is(false));
         given().spec(alice).get("/api/flavors").then().statusCode(200)
                 .body("[0].name", is("pc.small")).body("[0].memory", is("1Gi"));
     }
 
     @Test
-    void creationDUneVm() {
+    void createVm() {
         given().spec(alice).body(vm("web", "debian-13")).post("/api/vms")
                 .then().statusCode(201).body("name", is("web")).body("flavor", is("pc.small"));
 
@@ -111,35 +111,35 @@ class VmResourceTest {
     }
 
     @Test
-    void saisiesInvalides() {
-        given().spec(alice).body(vm("Pas_Valide", "debian-13")).post("/api/vms").then().statusCode(400);
+    void invalidInput() {
+        given().spec(alice).body(vm("Not_Valid", "debian-13")).post("/api/vms").then().statusCode(400);
         given().spec(alice).body(Map.of("name", "a", "image", "debian-13", "flavor", "pc.small",
                         "sshKey", "ssh-ed25519 AAAA\n#cloud-config\nruncmd: [rm -rf /]"))
-                .post("/api/vms").then().statusCode(400).body("message", containsString("Clé SSH"));
+                .post("/api/vms").then().statusCode(400).body("message", containsString("Invalid SSH key"));
         given().spec(alice).body(vm("b", "inconnue")).post("/api/vms").then().statusCode(400);
-        given().spec(alice).body(vm("c", "en-import")).post("/api/vms")
-                .then().statusCode(409).body("message", containsString("en cours d'import"));
+        given().spec(alice).body(vm("c", "importing")).post("/api/vms")
+                .then().statusCode(409).body("message", containsString("still being imported"));
         given().spec(alice).body(Map.of("name", "d", "image", "debian-13", "flavor", "pc.huge", "sshKey", KEY))
-                .post("/api/vms").then().statusCode(400).body("message", containsString("Gabarit"));
+                .post("/api/vms").then().statusCode(400).body("message", containsString("Unknown flavor"));
         given().spec(alice).body(vm("e", "debian-13")).post("/api/vms").then().statusCode(201);
         given().spec(alice).body(vm("e", "debian-13")).post("/api/vms").then().statusCode(409);
     }
 
     @Test
-    void quotaDeVmEtDeMemoire() {
-        given().spec(alice).body(vm("un", "debian-13")).post("/api/vms").then().statusCode(201);
-        given().spec(alice).body(vm("deux", "debian-13")).post("/api/vms").then().statusCode(201);
-        given().spec(alice).body(vm("trois", "debian-13")).post("/api/vms")
-                .then().statusCode(403).body("message", containsString("Quota de VM atteint"));
+    void vmAndMemoryQuota() {
+        given().spec(alice).body(vm("one", "debian-13")).post("/api/vms").then().statusCode(201);
+        given().spec(alice).body(vm("two", "debian-13")).post("/api/vms").then().statusCode(201);
+        given().spec(alice).body(vm("three", "debian-13")).post("/api/vms")
+                .then().statusCode(403).body("message", containsString("VM quota reached"));
 
         KubeVirt.of(client, KubeVirt.VM).inNamespace("pc-alice").delete();
         provisioner.updateQuota("alice", new Quota(2, 10, "4", "1Gi", "20Gi", 0));
-        given().spec(alice).body(vm("gros", "debian-13")).post("/api/vms")
-                .then().statusCode(403).body("message", containsString("Quota mémoire insuffisant"));
+        given().spec(alice).body(vm("big", "debian-13")).post("/api/vms")
+                .then().statusCode(403).body("message", containsString("Not enough memory quota"));
     }
 
     @Test
-    void cycleDeVie() {
+    void lifecycle() {
         given().spec(alice).body(vm("cycle", "debian-13")).post("/api/vms").then().statusCode(201);
 
         given().spec(alice).post("/api/vms/cycle/stop").then().statusCode(204);
@@ -147,7 +147,7 @@ class VmResourceTest {
         given().spec(alice).post("/api/vms/cycle/start").then().statusCode(204);
         assertEquals("Always", getVm("cycle").get("spec", "runStrategy"));
 
-        // Pas d'instance en cours (le faux apiserver n'a pas KubeVirt) : redémarrer est refusé clairement.
+        // No running instance (the fake apiserver has no KubeVirt): restart is clearly refused.
         given().spec(alice).post("/api/vms/cycle/restart").then().statusCode(409);
 
         given().spec(alice).delete("/api/vms/cycle").then().statusCode(204);
@@ -156,7 +156,7 @@ class VmResourceTest {
     }
 
     @Test
-    void reserveAuxUtilisateurs() {
+    void usersOnly() {
         given().get("/api/vms").then().statusCode(401);
     }
 }

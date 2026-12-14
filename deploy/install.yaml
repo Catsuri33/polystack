@@ -1,9 +1,9 @@
-# PolyStack — installation en une ligne, sur un cluster Kubernetes nu :
+# PolyStack: one-line install on a bare Kubernetes cluster:
 #   kubectl apply --server-side -f https://raw.githubusercontent.com/Catsuri33/polystack/main/deploy/install.yaml
 #
-# Ce manifeste ne contient que l'API PolyStack. Au démarrage, elle installe elle-même
-# le reste (local-path, KubeVirt, CDI, images, gabarits, compte admin) : voir Bootstrap.java.
-# Le relancer ne casse et ne duplique rien.
+# This manifest only contains the PolyStack API. At startup, it installs
+# everything else itself (local-path, KubeVirt, CDI, images, flavors, admin account): see Bootstrap.java.
+# Re-applying it breaks and duplicates nothing.
 ---
 apiVersion: v1
 kind: Namespace
@@ -21,9 +21,9 @@ metadata:
   labels:
     app.kubernetes.io/part-of: polystack
 ---
-# cluster-admin : l'API installe des opérateurs (CRD, webhooks), crée les namespaces
-# des utilisateurs, approuve leurs certificats, et l'administrateur voit tout.
-# Les actions des utilisateurs, elles, passent par l'impersonation (droits RBAC de l'utilisateur).
+# cluster-admin: the API installs operators (CRDs, webhooks), creates user namespaces,
+# approves their certificates, and the administrator sees everything.
+# User actions go through impersonation instead (the user's own RBAC permissions).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
@@ -97,8 +97,8 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 10
 ---
-# NodePort : la console est joignable sur http://<IP du nœud>:30080 sans contrôleur
-# Ingress ni LoadBalancer à installer.
+# NodePort: the console is reachable at http://<node IP>:30080 with no Ingress
+# controller or LoadBalancer to install.
 apiVersion: v1
 kind: Service
 metadata:

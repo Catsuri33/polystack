@@ -10,9 +10,9 @@ import jakarta.ws.rs.ext.Provider;
 import java.util.Map;
 
 /**
- * Traduit les refus de Kubernetes en réponses HTTP claires.
- * Un 403 vient de l'apiserver lui-même (RBAC de l'utilisateur impersoné),
- * un dépassement de quota aussi : on relaie son message.
+ * Turns Kubernetes refusals into clear HTTP responses.
+ * A 403 comes from the apiserver itself (RBAC of the impersonated user),
+ * and so does a quota overrun: its message is passed on.
  */
 @Provider
 public class KubernetesErrorMapper implements ExceptionMapper<KubernetesClientException> {
@@ -25,23 +25,23 @@ public class KubernetesErrorMapper implements ExceptionMapper<KubernetesClientEx
         int status;
         if (reason != null && reason.contains("exceeded quota")) {
             status = 403;
-            message = "Quota dépassé : " + reason;
+            message = "Quota exceeded: " + reason;
         } else if (code == 403) {
             status = 403;
-            message = "Refusé par Kubernetes : " + reason;
+            message = "Denied by Kubernetes: " + reason;
         } else if (code == 404) {
             status = 404;
-            message = "Ressource introuvable.";
+            message = "Resource not found.";
         } else if (code == 409) {
             status = 409;
-            message = "Conflit : " + reason;
+            message = "Conflict: " + reason;
         } else if (code == 422 || code == 400) {
             status = 400;
-            message = "Demande invalide : " + reason;
+            message = "Invalid request: " + reason;
         } else {
-            Log.error("Erreur Kubernetes", e);
+            Log.error("Kubernetes error", e);
             status = 502;
-            message = "Erreur de Kubernetes : " + reason;
+            message = "Kubernetes error: " + reason;
         }
         return Response.status(status).entity(Map.of("message", message)).type(MediaType.APPLICATION_JSON).build();
     }

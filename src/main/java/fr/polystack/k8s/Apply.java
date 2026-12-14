@@ -8,12 +8,12 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
- * Applique une ressource de façon idempotente : server-side apply (field manager « polystack »).
- * Seuls les champs écrits par PolyStack lui appartiennent ; ceux ajoutés par Kubernetes
- * ou par d'autres contrôleurs sont conservés.
+ * Applies a resource idempotently: server-side apply (field manager "polystack").
+ * Only the fields written by PolyStack belong to it; those added by Kubernetes
+ * or by other controllers are kept.
  *
- * <p>Le faux apiserver des tests ne gère pas le server-side apply : ils utilisent
- * polystack.apply.server-side=false (création, ou mise à jour si la ressource existe).
+ * <p>The fake apiserver used in tests does not support server-side apply: tests use
+ * polystack.apply.server-side=false (create, or update if the resource exists).
  */
 @ApplicationScoped
 public class Apply {

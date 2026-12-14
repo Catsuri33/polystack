@@ -1,9 +1,9 @@
 package fr.polystack.k8s;
 
 /**
- * Correspondance entre un compte PolyStack et son identité Kubernetes.
- * C'est la même pour la console (impersonation) et pour le kubeconfig (certificat client) :
- * les droits sont donc exactement les mêmes des deux côtés.
+ * Mapping between a PolyStack account and its Kubernetes identity.
+ * It is the same for the console (impersonation) and for the kubeconfig (client certificate),
+ * so the permissions are exactly the same on both sides.
  */
 public final class Identity {
 

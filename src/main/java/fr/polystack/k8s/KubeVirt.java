@@ -8,9 +8,9 @@ import io.fabric8.kubernetes.client.dsl.Resource;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
 
 /**
- * Ressources KubeVirt et CDI, manipulées en objets génériques : KubeVirt n'a pas de client Java
- * officiel, et PolyStack n'en lit que quelques champs. Les définitions sont explicites
- * (pas de découverte d'API à chaque appel).
+ * KubeVirt and CDI resources, handled as generic objects: KubeVirt has no official Java
+ * client, and PolyStack only reads a few fields. Definitions are explicit
+ * (no API discovery on every call).
  */
 public final class KubeVirt {
 

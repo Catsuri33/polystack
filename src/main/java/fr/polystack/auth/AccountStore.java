@@ -24,17 +24,17 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Lit les comptes dans Kubernetes (Secrets account-&lt;nom&gt; du namespace polystack)
- * à chaque demande : aucune copie gardée ailleurs.
+ * Reads accounts from Kubernetes (account-&lt;name&gt; Secrets of the polystack namespace)
+ * on every request: no copy is kept anywhere else.
  */
 @ApplicationScoped
 public class AccountStore {
 
-    /** Un identifiant devient un nom de namespace (pc-&lt;nom&gt;) : on s'en tient au format DNS. */
+    /** A username becomes a namespace name (pc-&lt;name&gt;): stick to the DNS label format. */
     public static final Pattern USERNAME = Pattern.compile("[a-z]([a-z0-9-]{0,28}[a-z0-9])?");
 
     private static final WildFlyElytronPasswordProvider PROVIDER = new WildFlyElytronPasswordProvider();
-    /** Hash factice : un identifiant inconnu coûte autant qu'un mauvais mot de passe. */
+    /** Dummy hash: an unknown username costs as much as a wrong password. */
     private static final String DUMMY_HASH = BcryptUtil.bcryptHash("polystack-dummy");
 
     @Inject
@@ -47,7 +47,7 @@ public class AccountStore {
         return secret(username).map(AccountStore::toAccount);
     }
 
-    /** @return le compte si le mot de passe est bon, sinon vide. */
+    /** @return the account if the password is right, otherwise empty. */
     public Optional<Account> authenticate(String username, String password) {
         Optional<Secret> secret = secret(username);
         String hash = secret.map(s -> decode(s, "passwordHash")).orElse(DUMMY_HASH);
@@ -55,7 +55,7 @@ public class AccountStore {
         return ok ? secret.map(AccountStore::toAccount) : Optional.empty();
     }
 
-    /** Crée un compte utilisateur. @return false s'il existe déjà. */
+    /** Creates a user account. @return false if it already exists. */
     public boolean create(String username, String password) {
         Secret secret = new SecretBuilder()
                 .withNewMetadata().withName(Accounts.accountSecretName(username)).withNamespace(namespace)
@@ -81,7 +81,7 @@ public class AccountStore {
         client.secrets().inNamespace(namespace).withName(Accounts.accountSecretName(username)).delete();
     }
 
-    /** Comptes utilisateurs (hors administrateurs), triés par nom. */
+    /** User accounts (administrators excluded), sorted by name. */
     public List<Account> users() {
         return client.secrets().inNamespace(namespace)
                 .withLabel(Accounts.LABEL_ROLE, Account.ROLE_USER)

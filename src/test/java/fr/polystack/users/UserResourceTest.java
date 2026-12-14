@@ -51,7 +51,7 @@ class UserResourceTest {
     }
 
     @Test
-    void creationPrepareLEspaceDeLUtilisateur() {
+    void creationProvisionsTheUserSpace() {
         given().spec(admin).body(newUser("alice")).post("/api/admin/users")
                 .then().statusCode(201)
                 .body("namespace", is("pc-alice"))
@@ -73,7 +73,7 @@ class UserResourceTest {
         given().spec(admin).get("/api/admin/users").then().statusCode(200)
                 .body("username", hasItem("alice"));
 
-        // L'utilisateur peut se connecter et voir son quota.
+        // The user can sign in and see their quota.
         given().cookie(SessionTokens.COOKIE, TestAccounts.login("alice", "password-alice"))
                 .get("/api/me/quota").then().statusCode(200)
                 .body("namespace", is("pc-alice"))
@@ -81,21 +81,21 @@ class UserResourceTest {
     }
 
     @Test
-    void doublonEtSaisiesInvalides() {
+    void duplicateAndInvalidInput() {
         given().spec(admin).body(newUser("bob")).post("/api/admin/users").then().statusCode(201);
         given().spec(admin).body(newUser("bob")).post("/api/admin/users")
-                .then().statusCode(409).body("message", containsString("existe déjà"));
+                .then().statusCode(409).body("message", containsString("already exists"));
         given().spec(admin).body(newUser("admin")).post("/api/admin/users").then().statusCode(409);
-        given().spec(admin).body(newUser("Pas_Valide")).post("/api/admin/users").then().statusCode(400);
-        given().spec(admin).body(Map.of("username", "carol", "password", "court")).post("/api/admin/users")
-                .then().statusCode(400).body("message", containsString("8 caractères"));
+        given().spec(admin).body(newUser("Not_Valid")).post("/api/admin/users").then().statusCode(400);
+        given().spec(admin).body(Map.of("username", "carol", "password", "short")).post("/api/admin/users")
+                .then().statusCode(400).body("message", containsString("at least 8 characters"));
         given().spec(admin).body(Map.of("username", "dave", "password", "password-dave",
-                        "quota", Map.of("vms", 1, "pods", 5, "cpu", "beaucoup", "memory", "2Gi", "storage", "10Gi", "gpus", 0)))
-                .post("/api/admin/users").then().statusCode(400).body("message", containsString("processeur"));
+                        "quota", Map.of("vms", 1, "pods", 5, "cpu", "lots", "memory", "2Gi", "storage", "10Gi", "gpus", 0)))
+                .post("/api/admin/users").then().statusCode(400).body("message", containsString("CPU"));
     }
 
     @Test
-    void modificationDuQuotaEtSuppression() {
+    void quotaUpdateAndDeletion() {
         given().spec(admin).body(newUser("erin")).post("/api/admin/users").then().statusCode(201);
         given().spec(admin).body(Map.of("vms", 3, "pods", 10, "cpu", "4", "memory", "4Gi", "storage", "20Gi", "gpus", 1))
                 .put("/api/admin/users/erin/quota").then().statusCode(200).body("quota.vms", is(3));
@@ -108,7 +108,7 @@ class UserResourceTest {
     }
 
     @Test
-    void unUtilisateurNAPasAccesALAdministration() {
+    void userCannotAccessAdministration() {
         given().spec(admin).body(newUser("frank")).post("/api/admin/users").then().statusCode(201);
         String frank = TestAccounts.login("frank", "password-frank");
         given().cookie(SessionTokens.COOKIE, frank).get("/api/admin/users").then().statusCode(403);

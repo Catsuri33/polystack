@@ -51,17 +51,17 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-elytron-security-common</artifactId>
         </dependency>
-        <!-- @Authenticated/@RolesAllowed et mécanisme d'authentification par cookie. -->
+        <!-- @Authenticated/@RolesAllowed and the cookie authentication mechanism. -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-security</artifactId>
         </dependency>
-        <!-- Demande de certificat (PKCS#10) pour le kubeconfig des utilisateurs. -->
+        <!-- Certificate signing request (PKCS#10) for user kubeconfigs. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcpkix-jdk18on</artifactId>
         </dependency>
-        <!-- Signature des jetons de session (RS256) ; jose4j les vérifie. -->
+        <!-- Session token signing (RS256); jose4j verifies them. -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-smallrye-jwt-build</artifactId>
@@ -89,7 +89,7 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Faux apiserver Kubernetes (mock server fabric8) pour les tests. -->
+        <!-- Fake Kubernetes apiserver (fabric8 mock server) for tests. -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-test-kubernetes-client</artifactId>

@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Images (DataSource CDI) et gabarits (VirtualMachineClusterInstancetype), relus dans Kubernetes. */
+/** Images (CDI DataSource) and flavors (VirtualMachineClusterInstancetype), read from Kubernetes. */
 @ApplicationScoped
 public class Catalog {
 

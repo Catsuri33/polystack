@@ -14,7 +14,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 
-/** Comptes de test dans le faux apiserver, et connexion. */
+/** Test accounts in the fake apiserver, and login. */
 public final class TestAccounts {
 
     private TestAccounts() {
@@ -30,7 +30,7 @@ public final class TestAccounts {
                 .build()).createOr(NonDeletingOperation::update);
     }
 
-    /** @return la valeur du cookie de session. */
+    /** @return the session cookie value. */
     public static String login(String username, String password) {
         return given().contentType(ContentType.JSON)
                 .body(Map.of("username", username, "password", password))

@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Avancement de l'installation, exposé par /api/status.
- * Ce n'est pas une donnée métier : chaque réplica le recalcule à son démarrage.
+ * Installation progress, exposed by /api/status.
+ * Not business data: each replica recomputes it at startup.
  */
 @ApplicationScoped
 public class BootstrapState {

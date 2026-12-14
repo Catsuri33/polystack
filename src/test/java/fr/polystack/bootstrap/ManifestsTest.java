@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-/** Les manifestes embarqués se lisent sans cluster : une faute de YAML casse le build, pas l'install. */
+/** Embedded manifests load without a cluster: a YAML mistake breaks the build, not the install. */
 class ManifestsTest {
 
     private static KubernetesClient client;
@@ -33,15 +33,15 @@ class ManifestsTest {
     @ValueSource(strings = {
             "01-local-path-storage.yaml", "02-kubevirt-operator.yaml", "03-kubevirt-cr.yaml",
             "04-cdi-operator.yaml", "05-cdi-cr.yaml", "10-catalogue.yaml"})
-    void chaqueManifesteSeCharge(String file) {
+    void everyManifestLoads(String file) {
         List<HasMetadata> items = Bootstrap.load(client, file);
-        assertFalse(items.isEmpty(), file + " est vide");
-        items.forEach(i -> assertNotNull(i.getMetadata().getName(), file + " : ressource sans nom"));
+        assertFalse(items.isEmpty(), file + " is empty");
+        items.forEach(i -> assertNotNull(i.getMetadata().getName(), file + ": resource without a name"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = "10-catalogue.yaml")
-    void leCatalogueEstEtiquete(String file) {
+    void catalogueIsLabelled(String file) {
         for (HasMetadata item : Bootstrap.load(client, file)) {
             assertEquals("polystack", item.getMetadata().getLabels().get("app.kubernetes.io/part-of"),
                     item.getKind() + "/" + item.getMetadata().getName());

@@ -1,5 +1,5 @@
-# local-path-provisioner v0.0.38, adapté à Talos : données sous /var,
-# namespace privileged, StorageClass par défaut.
+# local-path-provisioner v0.0.38, adapted to Talos: data under /var,
+# privileged namespace, default StorageClass.
 apiVersion: v1
 kind: Namespace
 metadata:

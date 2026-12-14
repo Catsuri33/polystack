@@ -10,7 +10,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.List;
 
-/** État de PolyStack, lu par la console : version et avancement de l'installation. */
+/** PolyStack status, read by the console: version and installation progress. */
 @Path("/api/status")
 @Produces(MediaType.APPLICATION_JSON)
 public class StatusResource {

@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Construit une VirtualMachine KubeVirt à partir des choix de l'utilisateur.
+ * Builds a KubeVirt VirtualMachine from the user's choices.
  * <ul>
- *   <li>gabarit : référence à un VirtualMachineClusterInstancetype (processeur, mémoire) ;</li>
- *   <li>disque : clone de l'image (DataSource de polystack-images) dans le namespace de l'utilisateur ;</li>
- *   <li>clé SSH : injectée par cloud-init pour l'utilisateur par défaut de l'image ;</li>
- *   <li>réseau : interface masquerade sur le réseau de pods (donc soumise aux NetworkPolicy).</li>
+ *   <li>flavor: reference to a VirtualMachineClusterInstancetype (CPU, memory);</li>
+ *   <li>disk: clone of the image (DataSource in polystack-images) into the user's namespace;</li>
+ *   <li>SSH key: injected by cloud-init for the image's default user;</li>
+ *   <li>network: masquerade interface on the pod network (hence subject to NetworkPolicies).</li>
  * </ul>
  */
 public final class VmSpecBuilder {
@@ -70,7 +70,7 @@ public final class VmSpecBuilder {
         return vm;
     }
 
-    /** La clé est écrite en chaîne JSON, qui est aussi du YAML valide : pas d'injection possible. */
+    /** The key is written as a JSON string, which is also valid YAML: no injection possible. */
     static String userData(String sshKey) {
         return "#cloud-config\nssh_authorized_keys:\n  - " + jsonString(sshKey.strip()) + "\n";
     }

@@ -29,14 +29,14 @@ import org.jboss.resteasy.reactive.RestStreamElementType;
 import java.time.Duration;
 import java.util.List;
 
-/** Machines virtuelles de l'utilisateur connecté, gérées en son nom (impersonation). */
+/** Virtual machines of the signed-in user, managed on their behalf (impersonation). */
 @Path("/api/vms")
 @Produces(MediaType.APPLICATION_JSON)
 @RolesAllowed(Account.ROLE_USER)
 @Blocking
 public class VmResource {
 
-    /** Renvoie l'état complet de temps en temps, même sans changement : resynchronise la console. */
+    /** Sends the full state now and then, even without changes: resynchronises the console. */
     static final Duration HEARTBEAT = Duration.ofSeconds(30);
 
     @Inject
@@ -88,8 +88,8 @@ public class VmResource {
     }
 
     /**
-     * Temps réel : la liste complète des VM, renvoyée à chaque changement d'une VM ou d'une
-     * instance (watch Kubernetes au nom de l'utilisateur). Le navigateur se reconnecte seul.
+     * Real time: the full list of VMs, sent again on every change to a VM or an
+     * instance (Kubernetes watch on behalf of the user). The browser reconnects by itself.
      */
     @GET
     @Path("/events")

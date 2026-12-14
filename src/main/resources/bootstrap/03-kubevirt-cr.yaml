@@ -5,11 +5,11 @@ metadata:
   namespace: kubevirt
 spec:
   imagePullPolicy: IfNotPresent
-  # Un seul nœud : inutile de doubler virt-api et virt-controller.
+  # Single node: no need to double virt-api and virt-controller.
   infra:
     replicas: 1
-  # Nœud à 4 Go : réservation de virt-api réduite (500Mi par défaut).
-  # À retirer dès que le nœud a plus de mémoire.
+  # 4 GB node: reduced virt-api memory reservation (500Mi by default).
+  # Remove once the node has more memory.
   customizeComponents:
     patches:
       - resourceType: Deployment

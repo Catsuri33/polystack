@@ -10,11 +10,11 @@ import java.security.KeyPair;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** La demande de certificat porte l'identité Kubernetes de l'utilisateur et est bien signée. */
+/** The certificate request carries the user's Kubernetes identity and is properly signed. */
 class KubeconfigServiceTest {
 
     @Test
-    void demandeDeCertificat() throws Exception {
+    void certificateRequest() throws Exception {
         KeyPair keys = KubeconfigService.generateKeys();
         var request = new PKCS10CertificationRequest(KubeconfigService.csrDer("alice", keys));
 

@@ -7,12 +7,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 /**
- * Deux façons de parler à Kubernetes :
+ * Two ways to talk to Kubernetes:
  * <ul>
- *   <li>{@link #admin()} : le ServiceAccount de PolyStack, pour l'installation et l'administration ;</li>
- *   <li>{@link #asUser(String)} : au nom de l'utilisateur (en-têtes Impersonate-*). C'est alors
- *       l'apiserver qui applique les droits RBAC : une requête vers le namespace d'un autre
- *       est refusée par Kubernetes, pas par du code Java.</li>
+ *   <li>{@link #admin()}: the PolyStack ServiceAccount, for installation and administration;</li>
+ *   <li>{@link #asUser(String)}: on behalf of the user (Impersonate-* headers). The apiserver
+ *       then enforces RBAC: a request to another user's namespace is denied
+ *       by Kubernetes, not by Java code.</li>
  * </ul>
  */
 @ApplicationScoped
@@ -25,7 +25,7 @@ public class Clients {
         return client;
     }
 
-    /** Client dérivé : il partage la connexion HTTP du client principal, il ne faut pas le fermer. */
+    /** Derived client: it shares the main client's HTTP connection and must not be closed. */
     public KubernetesClient asUser(String username) {
         RequestConfig config = new RequestConfigBuilder().build();
         config.setImpersonateUsername(Identity.kubernetesUser(username));

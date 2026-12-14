@@ -27,13 +27,13 @@ class AuthResourceTest {
     Accounts accounts;
 
     @BeforeEach
-    void comptes() throws Exception {
+    void accounts() throws Exception {
         accounts.ensureSessionKey();
         TestAccounts.put(client, "alice", "user", "correct-horse");
     }
 
     @Test
-    void connexionPuisCompteCourant() {
+    void loginThenCurrentAccount() {
         String cookie = given().contentType(ContentType.JSON)
                 .body(Map.of("username", "alice", "password", "correct-horse"))
                 .post("/api/auth/login")
@@ -49,15 +49,15 @@ class AuthResourceTest {
     }
 
     @Test
-    void mauvaisMotDePasse() {
+    void wrongPassword() {
         given().contentType(ContentType.JSON)
-                .body(Map.of("username", "alice", "password", "faux"))
+                .body(Map.of("username", "alice", "password", "wrong"))
                 .post("/api/auth/login")
-                .then().statusCode(401).body("message", containsString("incorrect"));
+                .then().statusCode(401).body("message", containsString("Wrong username or password"));
     }
 
     @Test
-    void compteInconnuOuIdentifiantInvalide() {
+    void unknownAccountOrInvalidUsername() {
         for (String username : new String[]{"bob", "../etc", "ADMIN"}) {
             given().contentType(ContentType.JSON)
                     .body(Map.of("username", username, "password", "x"))
@@ -67,7 +67,7 @@ class AuthResourceTest {
     }
 
     @Test
-    void sansSessionOuAvecJetonForge() {
+    void noSessionOrForgedToken() {
         given().get("/api/auth/me").then().statusCode(401);
         given().cookie(SessionTokens.COOKIE, "eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiJ9.")
                 .get("/api/auth/me").then().statusCode(401);

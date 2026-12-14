@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Crée l'espace d'un utilisateur : namespace, quota, droits, isolation réseau.
- * Tout passe par server-side apply : relancer ne duplique rien.
+ * Creates a user's space: namespace, quota, permissions, network isolation.
+ * Everything goes through server-side apply: re-running duplicates nothing.
  */
 @ApplicationScoped
 public class UserProvisioner {
@@ -39,21 +39,21 @@ public class UserProvisioner {
 
         apply(new NamespaceBuilder()
                 .withNewMetadata().withName(ns).withLabels(labels)
-                // Les pods virt-launcher de KubeVirt respectent le niveau baseline.
+                // KubeVirt virt-launcher pods comply with the baseline level.
                 .addToLabels("pod-security.kubernetes.io/enforce", "baseline")
                 .endMetadata().build());
 
         apply(resourceQuota(username, quota));
 
-        // Requests par défaut : sans elles, un pod sans requests serait refusé par le quota.
-        // Pas de limite par défaut : elle s'appliquerait aussi aux VM et les tuerait.
+        // Default requests: without them, a pod with no requests would be rejected by the quota.
+        // No default limit: it would also apply to VMs and kill them.
         apply(new LimitRangeBuilder()
                 .withNewMetadata().withName("polystack-defaults").withNamespace(ns).withLabels(labels).endMetadata()
                 .withNewSpec().addNewLimit().withType("Container")
                 .withDefaultRequest(Map.of("cpu", new Quantity("100m"), "memory", new Quantity("128Mi")))
                 .endLimit().endSpec().build());
 
-        // Droits : le ClusterRole polystack-user, mais seulement dans ce namespace.
+        // Permissions: the polystack-user ClusterRole, but only in this namespace.
         apply(new RoleBindingBuilder()
                 .withNewMetadata().withName("polystack-user").withNamespace(ns).withLabels(labels).endMetadata()
                 .withNewRoleRef().withApiGroup("rbac.authorization.k8s.io").withKind("ClusterRole").withName("polystack-user").endRoleRef()
@@ -61,7 +61,7 @@ public class UserProvisioner {
                 .withName(Identity.kubernetesUser(username)).endSubject()
                 .build());
 
-        // Réseau fermé par défaut : seul le trafic interne au namespace entre.
+        // Network closed by default: only traffic from inside the namespace gets in.
         apply(new NetworkPolicyBuilder()
                 .withNewMetadata().withName("polystack-default-deny").withNamespace(ns).withLabels(labels).endMetadata()
                 .withNewSpec()
@@ -70,8 +70,8 @@ public class UserProvisioner {
                 .addNewIngress().addNewFrom().withNewPodSelector().endPodSelector().endFrom().endIngress()
                 .endSpec().build());
 
-        // Exception : CDI copie le disque d'une image vers ce namespace par le réseau
-        // (pod source dans polystack-images ou cdi, serveur de réception ici).
+        // Exception: CDI copies an image's disk into this namespace over the network
+        // (source pod in polystack-images or cdi, receiving server here).
         apply(new NetworkPolicyBuilder()
                 .withNewMetadata().withName("polystack-allow-cdi").withNamespace(ns).withLabels(labels).endMetadata()
                 .withNewSpec()
@@ -94,7 +94,7 @@ public class UserProvisioner {
         return Optional.ofNullable(as.resourceQuotas().inNamespace(Identity.namespace(username)).withName(QUOTA_NAME).get());
     }
 
-    /** Supprime le namespace : Kubernetes supprime avec lui les VM, volumes et droits. */
+    /** Deletes the namespace: Kubernetes deletes its VMs, volumes and permissions with it. */
     public void deprovision(String username) {
         client.namespaces().withName(Identity.namespace(username)).delete();
     }

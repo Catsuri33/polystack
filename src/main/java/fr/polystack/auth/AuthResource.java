@@ -15,7 +15,7 @@ import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
 
-/** Connexion, déconnexion et compte courant. */
+/** Login, logout and current account. */
 @Path("/api/auth")
 @Produces(MediaType.APPLICATION_JSON)
 @Blocking
@@ -37,11 +37,11 @@ public class AuthResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public Response login(Credentials credentials) {
         if (credentials == null) {
-            return error(Response.Status.BAD_REQUEST, "Identifiant et mot de passe requis.");
+            return error(Response.Status.BAD_REQUEST, "Username and password are required.");
         }
         return accounts.authenticate(credentials.username(), credentials.password())
                 .map(account -> Response.ok(account).cookie(cookie(tokens.issue(account), (int) SessionTokens.LIFETIME.toSeconds())).build())
-                .orElseGet(() -> error(Response.Status.UNAUTHORIZED, "Identifiant ou mot de passe incorrect."));
+                .orElseGet(() -> error(Response.Status.UNAUTHORIZED, "Wrong username or password."));
     }
 
     @POST
@@ -50,19 +50,19 @@ public class AuthResource {
         return Response.noContent().cookie(cookie("", 0)).build();
     }
 
-    /** Le compte doit toujours exister : un compte supprimé perd sa session. */
+    /** The account must still exist: a deleted account loses its session. */
     @GET
     @Path("/me")
     @Authenticated
     public Response me() {
         return accounts.find(identity.getPrincipal().getName())
                 .map(account -> Response.ok(account).build())
-                .orElseGet(() -> error(Response.Status.UNAUTHORIZED, "Ce compte n'existe plus."));
+                .orElseGet(() -> error(Response.Status.UNAUTHORIZED, "This account no longer exists."));
     }
 
     /**
-     * HttpOnly : illisible par JavaScript. SameSite=Strict : pas envoyé par un autre site (CSRF).
-     * Pas de Secure : la console est servie en HTTP sur le NodePort.
+     * HttpOnly: unreadable from JavaScript. SameSite=Strict: not sent by another site (CSRF).
+     * No Secure flag: the console is served over HTTP on the NodePort.
      */
     private static NewCookie cookie(String value, int maxAge) {
         return new NewCookie.Builder(SessionTokens.COOKIE)

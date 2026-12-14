@@ -10904,7 +10904,7 @@ metadata:
   name: virt-operator
   namespace: kubevirt
 spec:
-  replicas: 1 # 2 à l'origine, réduit pour un seul nœud
+  replicas: 1 # 2 upstream, reduced for a single node
   selector:
     matchLabels:
       kubevirt.io: virt-operator
@@ -10992,7 +10992,7 @@ spec:
         resources:
           requests:
             cpu: 10m
-            memory: 200Mi # 450Mi à l'origine
+            memory: 200Mi # 450Mi upstream
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
